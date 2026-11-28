@@ -481,23 +481,39 @@ def f1(x: Float64) -> String:
     return String(t // 10) + "." + String(t % 10)
 
 
+def f3(x: Float64) -> String:
+    var t = Int(x * 1000.0 + 0.5)
+    return String(t // 1000) + "." + lpad(String(t % 1000), 3).replace(" ", "0")
+
+
+def runs_of(an: Analysis) -> Int:
+    """Executions the counters of stat.tsv add up (every counter is a total over them); a recording without `runs` is one."""
+    return max(1, an.stat("runs"))
+
+
+def per_run(an: Analysis) -> String:
+    return " per run (" + String(runs_of(an)) + " runs)" if runs_of(an) > 1 else String("")
+
+
 def sol_line(an: Analysis, sel: List[Bool], bytes_: Int, bw: Float64) -> String:
-    """Speed of light: bytes the selected functions move over their share of the run's CPU time, against the measured bw."""
+    """Speed of light: bytes the selected functions move per run, over their share of the stat pass's wall time
+    (elapsed_us, else time_us) divided by the runs, against the measured bw."""
     var all = 0
     var mine = 0
     for i in range(len(an.fns)):
         all += an.raw[i]
         mine += an.raw[i] if sel[i] else 0
-    if an.stat("time_us") <= 0 or all == 0:
+    var wall = an.stat("elapsed_us") if an.stat("elapsed_us") > 0 else an.stat("time_us")
+    if wall <= 0 or all == 0:
         fail("show", "--bytes needs time_us in stat.tsv: record again with this corewait")
-    var secs = Float64(an.stat("time_us")) / 1e6 * Float64(mine) / Float64(all)
+    var secs = Float64(wall) / 1e6 / Float64(runs_of(an)) * Float64(mine) / Float64(all)
     var gbs = Float64(bytes_) / secs / 1e9
-    return "sol: " + String(bytes_) + " bytes in " + String(Int(secs * 1000.0 + 0.5)) + " ms = " + f1(gbs) + " GB/s, " + f1(100.0 * gbs / bw) + "% of the device's " + f1(bw) + " GB/s"
+    return "sol: " + String(bytes_) + " bytes in " + String(Int(secs * 1000.0 + 0.5)) + " ms = " + f1(gbs) + " GB/s, " + f1(100.0 * gbs / bw) + "% of the device's " + f1(bw) + " GB/s" + per_run(an)
 
 
 def energy_line(an: Analysis, hashes: Int) -> String:
-    """Package energy (RAPL) over the sampled run: J, average W, and J per hash with --hashes N. Whole package:
-    every process on the CPU in that window counts, so a busy box inflates it."""
+    """Package energy (RAPL) over the sampled run: J, average W, and mJ per hash with --hashes N (the J over the runs and the
+    hashes). Whole package: every process on the CPU in that window counts, so a busy box inflates it."""
     var uj = an.stat("energy_uj")
     var us = an.stat("wall_us")
     if uj < 0 or us <= 0:
@@ -505,7 +521,7 @@ def energy_line(an: Analysis, hashes: Int) -> String:
     var j = Float64(uj) / 1e6
     var line = "energy: " + f1(j) + " J package in " + f1(Float64(us) / 1e6) + " s = " + f1(j / (Float64(us) / 1e6)) + " W avg"
     if hashes > 0:
-        line += ", " + String(j / Float64(hashes) * 1000.0) + " mJ/hash (" + String(hashes) + " hashes)"
+        line += ", " + f3(j / Float64(runs_of(an)) / Float64(hashes) * 1000.0) + " mJ/hash (" + String(hashes) + " hashes)" + per_run(an)
     return line
 
 

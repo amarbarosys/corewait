@@ -256,6 +256,14 @@ echo "ok 14b strict command line: bad number, unknown option, --bytes without --
 ./corewait show fixtures/desktop-branchy --top 1 > .work/fn-cap.txt
 [ "$(grep -c '^fn ' .work/fn-cap.txt)" = 2 ] && grep -qx 'fn  \.\.\. 2 more' .work/fn-cap.txt || fail fn "--top 1 did not cut the fn table to one line and a more line: $(grep '^fn ' .work/fn-cap.txt)"
 echo "ok 14c fn table: sorted hottest first, cut at --top with a more line"
+# 14d. sol and energy per run: the wall time of the stat pass (elapsed_us, else time_us) over `runs`; mJ/hash with 3 decimals over `runs`
+./corewait show fixtures/sol/wall --bytes 1000000000 --bw 50 | grepq -qx "sol: 1000000000 bytes in 500 ms = 2.0 GB/s, 4.0% of the device's 50.0 GB/s" \
+    || fail sol "elapsed_us is not the sol time: $(./corewait show fixtures/sol/wall --bytes 1000000000 --bw 50 | grep '^sol:')"
+./corewait show fixtures/sol/merged --bytes 1000000000 --bw 50 | grep '^sol:' | grepq -q 'in 500 ms = 2.0 GB/s.* per run (2 runs)$' \
+    || fail sol "a 2-run recording is not divided per run: $(./corewait show fixtures/sol/merged --bytes 1000000000 --bw 50 | grep '^sol:')"
+./corewait show fixtures/energy --hashes 1000 | grepq -q ', 1\.235 mJ/hash (1000 hashes)$' \
+    || fail energy "mJ/hash is not 3 decimals: $(./corewait show fixtures/energy --hashes 1000 | grep '^energy:')"
+echo "ok 14d sol uses elapsed_us and runs, mJ/hash has 3 decimals"
 # 15. bw cleans up when interrupted: no stream waiter may outlive it (a leftover holds the binary, next upload fails)
 # needs the desktop probe (clang), like the record step: CW_NO_RECORD skips it
 if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; hook; echo "ALL OK"; exit 0; fi
