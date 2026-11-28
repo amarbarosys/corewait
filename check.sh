@@ -13,7 +13,7 @@ mb() {  # mojo build opens the GPU even for CPU code; extra args go to mojo (the
         || fail "build $2" "$(grep -m3 error "$2.log") (log $2.log)"
 }
 # --gui runs build/corewait-gui (imkit): built only when mojo-imkit is checked out next to the repo, the CLI never needs it
-mbg() { if [ -d ../mojo-imkit/src/imkit ]; then mb src/gui.mojo build/corewait-gui -I ../mojo-imkit/src; else echo "skip corewait-gui: no ../mojo-imkit"; fi; }
+mbg() { if [ -d ../mojo-libs/libs/imkit/src/imkit ]; then mb src/gui.mojo build/corewait-gui -I ../mojo-libs/libs/imkit/src; else echo "skip corewait-gui: no ../mojo-libs/libs/imkit"; fi; }
 if [ -n "${CW_NO_RECORD:-}" ]; then mb src/corewait.mojo build/corewait-an; mbg; echo "ok 1 build (analyzer only)"
 else
 ./corewait build desktop &
@@ -243,4 +243,12 @@ echo "ok 13 roles: zero idiom and cmn are no dependence, a store to memory takes
 ./corewait diff fixtures/rename/a fixtures/rename/b > .work/rename.txt
 head -1 .work/rename.txt | grepq -q "rows changed 0$" || fail diff "renamed registers diff as changed rows: $(head -1 .work/rename.txt)"
 echo "ok 14 diff: a build with other registers aligns row for row"
+# 15. bw cleans up when interrupted: no stream waiter may outlive it (a leftover holds the binary, next upload fails)
+# needs the desktop probe (clang), like the record step: CW_NO_RECORD skips it
+if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; echo "ALL OK"; exit 0; fi
+[ -x build/cwprobe-desktop ] || ./corewait build desktop > /dev/null
+./corewait bw desktop > /dev/null 2>&1 & bwpid=$!   # TERM to corewait alone, not its group: waiters live on as on a remote
+sleep 4; kill -TERM $bwpid; wait $bwpid || true; sleep 0.5; left=$(pgrep -f '[c]wprobe-desktop stream' || true)
+[ -z "$left" ] || { kill $left; fail bw "interrupt left stream waiters: $left"; }
+echo "ok 15 bw: an interrupt leaves no stream waiters"
 echo "ALL OK"

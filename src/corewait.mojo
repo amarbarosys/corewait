@@ -908,7 +908,7 @@ def gui_handoff() raises:
     _ = external_call["execvp", Int32](Int(data.unsafe_ptr()), Int(ptrs.unsafe_ptr()))
     _ = data^  # the Int addresses do not keep the buffers alive: hold them past the call
     _ = ptrs^
-    fail("gui", "cannot start " + bin + " (check.sh builds it when ../mojo-imkit exists)")
+    fail("gui", "cannot start " + bin + " (check.sh builds it when ../mojo-libs/libs/imkit exists)")
 
 
 def main() raises:

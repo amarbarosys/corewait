@@ -3,9 +3,13 @@
 #   --dso reports one loaded library of a host process (auto: the one with the most cycles; a non-ELF BINARY implies it), OUT/dsos.tsv ranks them all
 #   --no-stat skips the second run of the program; --pid samples a running process while BINARY (`sleep 60`) runs, implies --dso auto --no-stat. perf devices only
 # corewait pick OUT LIB|auto                    report another library of OUT/perf.data, without a new run
-# corewait show OUT [--hashes N]  (local perf records: package energy from RAPL powercap -> J, W, mJ/hash line)
-# corewait show OUT [BINARY] | diff OUT_A OUT_B [BIN_A BIN_B] | budget OUT FILE      the Mojo analyzer (build/corewait-an), src/corewait.mojo
+# corewait show OUT [BINARY] [--top N] [--causes] [--fn SYMBOL] [--k K] [--bytes B --bw GBPS] [--hashes N] [--gui]
+#   --causes: cause table only; --fn: substring match; --bytes/--bw: speed-of-light line; --gui: window (build/corewait-gui, needs mojo-imkit next to this repo)
+#   local perf records: package energy from RAPL powercap -> J, W, mJ/hash line (--hashes N)
+# corewait diff OUT_A OUT_B [BIN_A BIN_B] [--top N]   per-row cycle delta, register names masked
+# corewait budget OUT FILE                      FILE lines "fn cause max-percent"; exit 1 on a breach. All three: the Mojo analyzer (build/corewait-an), src/corewait.mojo
 # corewait bw DEV                               sequential-read GB/s with 1, 2, 4 and all concurrent cwprobe stream processes
+# corewait jit OUT DUMP.txt [NAME]             OUT/NAME/ (jit): samples inside a dumped JIT buffer, one function per label (RANDOMX_JITDUMP)
 # corewait merge OUT DIR...                     add repeated recordings of one binary into OUT
 # corewait build DEV                            build/cwprobe-DEV, the probe cross-compiled for the device
 # corewait stat DEV OUT                         OUT/stat.tsv again from OUT/stat.raw
@@ -18,7 +22,7 @@ fail() { echo "FAIL $1: $2" >&2; exit 1; }
 # mojo build opens the GPU even for CPU code: queue it behind gpu-wait when that is installed
 # the daemon sets HSA_OVERRIDE_GFX_VERSION in every job; with it the GPU target comes out 'unknown' and the gui build fails
 GW=""; command -v gpu-wait > /dev/null && GW="gpu-wait run --shared --vram 1 --timeout 600 --mem 8 -- env -u HSA_OVERRIDE_GFX_VERSION"
-# remote device targets (CW_LAPTOP_SSH, CW_XIAOMI_ADB, CW_XIAOMI_LOCK, CW_FLIP_ADB, CW_ONEPLUS_ADB) from the env or this file
+# remote device targets (CW_LAPTOP_SSH, CW_XIAOMI_ADB, CW_XIAOMI_LOCK, CW_FLIP_ADB, CW_ONEPLUS_ADB, CW_FIRESTICK_ADB) from the env or this file
 cfg=${CW_DEVICES:-$HOME/.config/corewait/devices.env}; [ -f "$cfg" ] && . "$cfg"
 
 # ---- device table: kind transport target workdir bw-MB lock-serial cpu masks to pin to (first that taskset accepts) ----------------------------
@@ -28,7 +32,8 @@ dev_row() { case "$1" in
     xiaomi)  echo "simpleperf adb ${CW_XIAOMI_ADB:?set CW_XIAOMI_ADB=serial or ip:port} /data/local/tmp/corewait 64 ${CW_XIAOMI_LOCK:--} -" ;;
     flip)    echo "simpleperf adb ${CW_FLIP_ADB:?set CW_FLIP_ADB=serial} /data/local/tmp/corewait 64 ${CW_FLIP_ADB} 80:40:20" ;;   # the X2, then A710s: the phone isolates cores at random and taskset answers EINVAL for them
     oneplus) echo "simpleperf adb ${CW_ONEPLUS_ADB:?set CW_ONEPLUS_ADB=serial} /data/local/tmp/corewait 64 ${CW_ONEPLUS_ADB} -" ;;
-    *) fail device "unknown device '$1' (desktop laptop xiaomi flip oneplus)" ;;
+    firestick) echo "simpleperf adb ${CW_FIRESTICK_ADB:?set CW_FIRESTICK_ADB=serial} /data/local/tmp/corewait 32 ${CW_FIRESTICK_ADB} -" ;;   # Fire TV Stick 4K: 4x A55, 32-bit userland; 32 MB per stream process, the stick has 2 GB shared with the UI
+    *) fail device "unknown device '$1' (desktop laptop xiaomi flip oneplus firestick)" ;;
 esac; }
 # role|event|period of the sampled run (CW_DIV divides the periods for short runs): cycles, memory events (one or two), one front-end event, branch misses. perf takes an event with a
 # period= term only if it is a plain name or raw cpu/event=..,umask=../ terms: the JSON-named Intel events override period= (400009).
@@ -58,6 +63,9 @@ build() {
         xiaomi)  mf="--target-triple aarch64-unknown-linux-gnu --target-cpu cortex-a76 --target-features +dotprod,+i8mm" ;;
         flip)    mf="--target-triple aarch64-unknown-linux-gnu --target-cpu cortex-x2 --target-features +dotprod,+i8mm" ;;
         oneplus) mf="--target-triple aarch64-unknown-linux-gnu --target-cpu cortex-a76 --target-features +dotprod" ;;
+        firestick)  # Mojo has no ARM32 target: the C twin of the probe, NDK armv7a clang
+            mkdir -p "$here/build"; /opt/android-sdk/ndk/29.0.13113456/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi30-clang -O2 -mcpu=cortex-a55 -mfpu=neon \
+                -o "$o" "$here/probes/cwprobe32.c" > "$o.link.log" 2>&1 || fail build "cc $dev: $(head -3 "$o.link.log")"; return 0 ;;
         *) fail device "unknown device '$dev'" ;;
     esac
     [ "${mf#*aarch64}" = "$mf" ] || { cc=/opt/android-sdk/ndk/29.0.13113456/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang; libs="-pie -lm"; }
@@ -251,7 +259,7 @@ record_simpleperf() {
     mv "$out/samples.tsv.new" "$out/samples.tsv"   # a failed run keeps the old samples
     read -r w tbl <<<"$(stat_events "$dev")"
     for spec in $tbl; do st="$st,${spec#*=}:u"; done
-    dsh "$how" "$target" "simpleperf stat --csv -e ${st#,} -- $cmd" 2> /dev/null | tr -d '\r' > "$out/stat.raw" || fail record "simpleperf stat"
+    dsh "$how" "$target" "simpleperf stat --csv -e ${st#,} $cmd" 2> /dev/null | tr -d '\r' > "$out/stat.raw" || fail record "simpleperf stat"   # no "--": Android 11's simpleperf stat answers "Unknown option '--'"
     stat_tsv "$dev" "$out" 2
 }
 
@@ -262,8 +270,10 @@ bw() {
     lock "$how" "$serial"
     if [ "$how" = local ]; then mkdir -p "$wd"; go=$wd/go
     else dsh "$how" "$target" "mkdir -p $(printf %q "$wd")"; put "$how" "$target" "$wd" "$run"; DWD=$wd; run=./cwprobe-$dev; fi
+    bw_stop() { trap - INT TERM; dsh "$how" "$target" "pkill -f '[c]wprobe-$dev stream'" 2> /dev/null; exit 130; }
+    trap bw_stop INT TERM   # an interrupt must not leave waiters holding the binary ([c]: never match the shell running pkill)
     n=$(dsh "$how" "$target" nproc | tr -d '\r')
-    for t in 1 2 4 "$n"; do
+    for t in $(printf '%s\n' 1 2 4 "$n" | sort -nu | gawk -v n="$n" '$1 <= n'); do   # a 4-cpu device measures 4t once, a 2-cpu one stops at 2t
         local pre=""; [ "$t" = 1 ] && pre=$(pin_prefix "$how" "$target" "$pin")   # one thread: the core record pins to, so the two agree
         dsh "$how" "$target" "rm -f $(printf %q "$go")"
         out="$out ${t}t=$({ for _ in $(seq "$t"); do dsh "$how" "$target" "$pre $(printf %q "$run") stream --n $mb --go $(printf %q "$go")" & done
@@ -304,15 +314,40 @@ an() {
         mkdir -p "$here/build"
         (cd "$here" && $GW pixi run mojo build "$s" -o "$b") > "$b.log" 2>&1 || fail build "analyzer: $(grep -m3 error "$b.log") (log $b.log)"
     fi
-    if [[ " $* " == *" --gui "* ]] && [ -d "$here/../mojo-imkit/src/imkit" ] && { [ ! -x "$g" ] || [ "$s" -nt "$g" ] || [ "$here/src/gui.mojo" -nt "$g" ]; }; then
-        (cd "$here" && $GW pixi run mojo build -I src -I ../mojo-imkit/src src/gui.mojo -o "$g") > "$g.log" 2>&1 || fail build "gui: $(grep -m3 error "$g.log") (log $g.log)"
+    if [[ " $* " == *" --gui "* ]] && [ -d "$here/../mojo-libs/libs/imkit/src/imkit" ] && { [ ! -x "$g" ] || [ "$s" -nt "$g" ] || [ "$here/src/gui.mojo" -nt "$g" ]; }; then
+        (cd "$here" && $GW pixi run mojo build -I src -I ../mojo-libs/libs/imkit/src src/gui.mojo -o "$g") > "$g.log" 2>&1 || fail build "gui: $(grep -m3 error "$g.log") (log $g.log)"
     fi
     exec "$b" "$@"
 }
+# corewait jit OUT DUMP.txt: report a JIT code buffer of OUT/perf.data as if it were a library, into OUT/jit/.
+# DUMP.txt (written by the JIT, e.g. RandomX RANDOMX_JITDUMP): "base 0xADDR size N", then "offset<TAB>label" rows;
+# DUMP.bin beside it holds the N code bytes. Each label becomes a function, so `show OUT/jit` rows carry it.
+jit() {
+    local out=${1:?usage: corewait jit OUT DUMP.txt [NAME]} dump=${2:?usage: corewait jit OUT DUMP.txt [NAME]} j=$1/${3:-jit} base size
+    [ -s "$out/perf.data" ] || fail jit "no $out/perf.data (corewait record first)"
+    [ -s "${dump%.txt}.bin" ] || fail jit "no ${dump%.txt}.bin"
+    read -r _ base _ size < "$dump"; mkdir -p "$j"
+    perf script -i "$out/perf.data" -F event,period,ip 2> /dev/null | gawk -v b="$((base))" -v n="$size" -v OFS='\t' '
+        { ev = $2; sub(/:$/, "", ev); ip = strtonum("0x" $3) - b; if (ip >= 0 && ip < n) c[ev "\t" "jit" "\t" sprintf("%x", ip)] += $1 }
+        END { for (k in c) print k "\t" c[k] }' | sort -k1,1 -k3,3 > "$j/samples.tsv"
+    [ -s "$j/samples.tsv" ] || fail jit "no samples inside the buffer at $base (+$size): wrong dump or thread"
+    objdump -D -b binary -mi386:x86-64 -M intel --no-show-raw-insn "${dump%.txt}.bin" | gawk -v labels="$dump" '
+        BEGIN { getline < labels; while ((getline l < labels) > 0) { if (l !~ /\t/) continue; split(l, f, "\t"); gsub(/[ \r\n]+$/, "", f[2]); gsub(/[ <>]+/, "_", f[2]); k++; off[k] = f[1] + 0; lab[k] = sprintf("%03d_%s", k - 1, f[2]) } i = 1 }
+        /^ +[0-9a-f]+:\t/ { a = strtonum("0x" substr($1, 1, length($1) - 1))
+                             while (i <= k && a >= off[i]) { printf "\n%016x <%s>:\n", off[i], lab[i]; i++ }
+                             print }' > "$j/objdump.txt"
+    cp "$out/meta.txt" "$j/" 2> /dev/null || true
+    cp "$out/stat.tsv" "$j/" 2> /dev/null || printf "note\tno stat pass in %s\n" "$out" > "$j/stat.tsv"
+    echo "jit: $(wc -l < "$j/samples.tsv") sample rows, $(grep -c '>:$' "$j/objdump.txt") labels -> corewait show $j"
+}
+
 cmd=${1:-}; shift || true
+# -h/--help anywhere (top level or after a subcommand): print the header usage instead of failing on a missing arg
+for x in "$cmd" "$@"; do case "$x" in -h|--help|help) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;; esac; done
 case "$cmd" in
     record) record "$@" ;;
     bw)     bw "$@" ;;
+    jit)    jit "$@" ;;
     attached) attached "$@" ;;
     merge)  merge "$@" ;;
     pick)   pick "$@" ;;
@@ -321,5 +356,5 @@ case "$cmd" in
     show)   prep "$1" "${2:-}"; gpu_wait_note "$1"; an show "$@" ;;
     diff)   prep "$1" "${3:-}"; prep "${2:-}" "${4:-}"; an diff "$@" ;;
     budget) an budget "$@" ;;
-    *) fail usage "corewait record|pick|show|diff|budget|merge|stat|bw|build|attached ..." ;;
+    *) fail usage "corewait record|pick|show|diff|budget|bw|jit|merge|build|stat ... (corewait --help)" ;;
 esac

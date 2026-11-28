@@ -1,5 +1,5 @@
 # corewait-gui show OUT [--top N] [--fn SYMBOL] [--k K] [--hashes H]: the show tables in an imkit window; `corewait show
-# OUT --gui` starts it with the same arguments. Close the window to exit. Needs a GPU, and -I ../mojo-imkit/src at build.
+# OUT --gui` starts it with the same arguments. Close the window to exit. Needs a GPU, and -I ../mojo-libs/libs/imkit/src at build.
 from std.collections import List
 from std.os import getenv
 from max.gpu.host import DeviceContext
