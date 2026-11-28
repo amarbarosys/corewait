@@ -7,6 +7,7 @@ grepq() { local r=0; grep "$@" || r=$?; cat >/dev/null; return $r; }  # grep -q 
 GW=""; command -v gpu-wait > /dev/null && GW="gpu-wait run --shared --vram 1 --timeout 600 --mem 8 -- env -u HSA_OVERRIDE_GFX_VERSION"
 cd "$(dirname "$0")"
 fail() { echo "FAIL $1: $2"; exit 1; }
+hook() { for c in checks/*.sh; do [ -e "$c" ] || continue; bash "$c" || fail checks "$c"; done; }  # checks/*.sh: one script per package, each prints ok/skip lines and exits 1 on FAIL
 mkdir -p build .work
 mb() {  # mojo build opens the GPU even for CPU code; extra args go to mojo (the gui's -I)
     $GW mojo build -I src "${@:3}" "$1" -o "$2" > "$2.log" 2>&1 \
@@ -245,10 +246,11 @@ head -1 .work/rename.txt | grepq -q "rows changed 0$" || fail diff "renamed regi
 echo "ok 14 diff: a build with other registers aligns row for row"
 # 15. bw cleans up when interrupted: no stream waiter may outlive it (a leftover holds the binary, next upload fails)
 # needs the desktop probe (clang), like the record step: CW_NO_RECORD skips it
-if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; echo "ALL OK"; exit 0; fi
+if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; hook; echo "ALL OK"; exit 0; fi
 [ -x build/cwprobe-desktop ] || ./corewait build desktop > /dev/null
 ./corewait bw desktop > /dev/null 2>&1 & bwpid=$!   # TERM to corewait alone, not its group: waiters live on as on a remote
 sleep 4; kill -TERM $bwpid; wait $bwpid || true; sleep 0.5; left=$(pgrep -f '[c]wprobe-desktop stream' || true)
 [ -z "$left" ] || { kill $left; fail bw "interrupt left stream waiters: $left"; }
 echo "ok 15 bw: an interrupt leaves no stream waiters"
+hook
 echo "ALL OK"
