@@ -26,8 +26,8 @@ pixi install                                       # Mojo for the analyzer, buil
 ln -s "$PWD/skills/corewait" "$HOME/.claude/skills/corewait"   # or a project's .claude/skills/
 ```
 
-Needs `perf`, `llvm-objdump`, `gawk` (full list: `docs/api.md`). Phones also need `adb`; the laptop `ssh`.
-Devices: `desktop laptop xiaomi flip oneplus`; set `CW_LAPTOP_SSH` and `CW_*_ADB` for the remote ones.
+Needs `perf`, `llvm-objdump`, `gawk` (full list: `docs/api.md`; `./corewait --help` lists every command). Phones also need `adb`; the laptop `ssh`.
+Devices: `desktop laptop xiaomi flip oneplus firestick`; set `CW_LAPTOP_SSH` and `CW_*_ADB` for the remote ones.
 
 ## The 5 commands
 
@@ -65,6 +65,8 @@ again, `diff`, then write a budget file for CI.
   Read `OUT/dsos.tsv`, then `./corewait pick OUT LIB`. A BLAS or OpenMP pool spins when idle and tops
   the list: set `OPENBLAS_NUM_THREADS=1` or `OMP_WAIT_POLICY=passive` as `K=V`. `--pid PID -- sleep 60`
   samples a running server.
+- **JIT code.** `./corewait jit OUT DUMP.txt [NAME]` reports the samples inside a dumped JIT buffer, one function per label; then `./corewait show OUT/NAME`.
+- **Energy.** A local perf record carries RAPL package energy: `show OUT --hashes N` prints J, W and mJ per hash.
 - **Phones.** The binary must be built for the phone. `./corewait build DEV` builds the probe only.
   `record` and `bw` lock the phone, so two runs never overlap.
 - **Receipt.** A claim names the device, the OUT path, the `diff` header line and the commit measured.

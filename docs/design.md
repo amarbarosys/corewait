@@ -6,9 +6,11 @@ A Mojo analyzer reads the files and knows nothing about devices, so CI runs it o
 ## Layout
 
 ```
-corewait            bash: device table, record, pick, merge, stat, bw, build; hands show/diff/budget on
+corewait            bash: device table, record, pick, merge, stat, bw, jit, build; hands show/diff/budget on
 src/corewait.mojo   analyzer: show, diff, budget (built to build/corewait-an on first use)
-probes/             cwprobe.mojo (4 kernels) + kgen_shim.c (no Mojo runtime on a phone)
+src/gui.mojo        show --gui window (imkit), built to build/corewait-gui only when imkit is next to the repo
+probes/             cwprobe.mojo (4 kernels) + kgen_shim.c (no Mojo runtime on a phone); cwprobe32.c, the
+                    same four kernels in C for the 32-bit Fire TV Stick (Mojo has no ARM32 target)
 fixtures/           committed recordings; fixtures/golden/ holds the frozen tables
 check.sh            CPU-only gate on those fixtures
 ```
@@ -51,6 +53,10 @@ cycles. A row below that gets no cause from the event.
 - **User-space events only (`:u`).** Kernel samples and system-wide counters need root on the phones, so each
   command profiles a program it starts, or a `--pid` it is given.
 - **One runner per phone.** `record` and `bw` hold a lock file for the whole command.
+- **`jit` reuses the library path.** A JIT buffer has no ELF symbols, so `jit` cuts the samples that lie in the
+  dumped buffer, labels them from the JIT's own dump and writes the same four files; `show` needs no new code.
+- **A C probe for 32-bit ARM.** The stick has a 32-bit userland, so no aarch64 probe runs. The C twin has the
+  same kernels, names and output line, so every later step is the same as for a phone.
 
 ## Rejected
 

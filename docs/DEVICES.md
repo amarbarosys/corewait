@@ -12,6 +12,7 @@ column that matches the question (a single-threaded kernel: 1t; a threaded one: 
 | flip | Z Flip4, X2/A710/A510, 6 usable cpus | 13.0 | 41.1 | 44.2 | 46.9 | 2026-10-21 | cpu 5 (A710): cpu 7 and 6 were isolated |
 | xiaomi | 17 Ultra, Oryon, 8 cpus | 72.5 | 70.8 | 69.3 | 66.6 | 2026-10-21 | none |
 | oneplus | 7T Pro, A76/A55, Android 12 | 15.8 | 19.6 | 19.6 | 19.4 (6t) | 2026-10-30 | none |
+| firestick | Fire TV Stick 4K 2nd gen, 4x A55, 32-bit, Android 11 | 1.0 | 2.5 | 2.8 | 2.8 (4t) | 2026-11-23 | none |
 
 - Xiaomi: the numbers were measured before the phone dropped off wifi (adb offline, 2026-10-21 23:30). Its fixtures keep
   the stat.tsv without `time_us` (no `--bytes` on them), and the re-record plus a fresh bw are **PENDING (device
@@ -35,6 +36,23 @@ column that matches the question (a single-threaded kernel: 1t; a threaded one: 
 | Xiaomi 17 Ultra (Oryon, SVE2, SME) | xiaomi | adb `$CW_XIAOMI_ADB` (wifi) | `/system/bin/simpleperf` | cpu-cycles, instructions, raw-stall-backend, raw-stall-frontend, raw-stall-backend-mem, raw-l1d-cache-refill, raw-l2d-cache-refill (all `:u`) |
 | Galaxy Z Flip4 (X2/A710/A510) | flip | adb `$CW_FLIP_ADB` | `/system/bin/simpleperf` | the same set as Xiaomi |
 | OnePlus (A76) | oneplus | adb `$CW_ONEPLUS_ADB` | simpleperf | the phone set; Android 12 simpleperf: no `report --print-event-count`, record uses `-n` |
+| Fire TV Stick 4K 2nd gen (A55, armv8l) | firestick | adb `$CW_FIRESTICK_ADB` (USB) | simpleperf (Android 11) | cpu-cycles, instructions, raw-stall-backend, raw-stall-frontend, raw-bus-access-rd, raw-br-mis-pred-retired, raw-l1d-cache-refill; `raw-stall-backend-mem` reads 0 |
+
+## Fire TV Stick (firestick)
+
+- The stick runs a 32-bit userland on a 64-bit core (`uname -m` armv8l, ABI armeabi-v7a), so no aarch64 binary runs.
+  Mojo has no ARM32 target (`mojo build --target-triple armv7a-...`: "No available targets are compatible"), so
+  `corewait build firestick` compiles `probes/cwprobe32.c`, the C twin of `cwprobe.mojo` (same four kernels, names,
+  arguments and output line), with the NDK's armv7a clang (`-mcpu=cortex-a55 -mfpu=neon`).
+- Android 11's `simpleperf stat` rejects `--` before the command; `record` accepts it. `stat` now takes the command
+  without it, on every device.
+- `raw-stall-backend-mem` counts 0 on this core, so `backend-mem` is 0.0 % in the run line and the cause of a memory
+  stall comes from the `raw-bus-access-rd` samples. Record with `CW_DIV=50` (the periods suit a fast core): the
+  chase probe's hot row was `busy` at the default periods (8 memory samples, `fe`/`br` near zero) and `mem` at `CW_DIV=50`
+  (12,279 samples, 8.8 M memory events on that row).
+- Stream buffers are 32 MB per process (the stick has 2 GB shared with the UI). `bw` measures 4t once on a 4-cpu device.
+- The stick is shared: its load average was 22 during the first measurements (the launcher was being measured by
+  another job), so the bandwidth row is a floor. Two runs: 1t 1.1 and 1.0, 4t 2.7 and 2.8 GB/s; one earlier 4t run read 1.1.
 
 `simpleperf stat -a` and kernel samples need root: always profile a command you start (`-- cmd`), with `:u` events.
 `simpleperf record -e cpu-cycles:u -- cmd` works on both phones (133 / 61 samples on `dd`).

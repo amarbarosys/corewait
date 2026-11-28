@@ -8,9 +8,10 @@ missing or older than its source.
 ```
 corewait record DEV OUT [--dso LIB|auto] [--no-stat] [--pid PID] -- [K=V ...] BINARY [ARGS...]
 corewait pick OUT LIB|auto
-corewait show OUT [BINARY] [--top N] [--causes] [--fn SYMBOL] [--k K] [--bytes B --bw GBPS]
+corewait show OUT [BINARY] [--top N] [--causes] [--fn SYMBOL] [--k K] [--bytes B --bw GBPS] [--hashes N] [--gui]
 corewait diff OUT_A OUT_B [BIN_A BIN_B] [--top N] [--k K]
 corewait budget OUT FILE [--k K]
+corewait jit OUT DUMP.txt [NAME]
 corewait merge OUT DIR...
 corewait stat DEV OUT
 corewait bw DEV
@@ -18,9 +19,10 @@ corewait build DEV
 corewait attached DEV
 ```
 
-`DEV` is one of `desktop laptop xiaomi flip oneplus` (table in `docs/DEVICES.md`). `OUT` is a recording
-directory. Running `./corewait` with no command, or with an unknown one, prints
-`FAIL usage: corewait record|pick|show|diff|budget|merge|stat|bw|build|attached ...` and exits 1.
+`DEV` is one of `desktop laptop xiaomi flip oneplus firestick` (table in `docs/DEVICES.md`). `OUT` is a
+recording directory. `-h`, `--help` or `help`, at the top level or after a subcommand, prints the usage and
+exits 0. Running `./corewait` with no command, or with an unknown one, prints
+`FAIL usage: corewait record|pick|show|diff|budget|bw|jit|merge|build|stat ... (corewait --help)` and exits 1.
 
 ## Requirements
 
@@ -39,7 +41,7 @@ directory. Running `./corewait` with no command, or with an unknown one, prints
 - `attached` only: `3` means the device is configured but does not answer.
 
 Steps that appear in `FAIL` lines: `usage device build record input samples show budget lock pin dso pick
-objdump bw`.
+objdump bw jit`.
 
 ## record
 
@@ -74,7 +76,7 @@ device. A failed pick keeps the old `samples.tsv`. Rewrites `samples.tsv`, `objd
 
 ## show
 
-`corewait show OUT [BINARY] [--top N] [--causes] [--fn SYMBOL] [--k K] [--bytes B --bw GBPS]`
+`corewait show OUT [BINARY] [--top N] [--causes] [--fn SYMBOL] [--k K] [--bytes B --bw GBPS] [--hashes N] [--gui]`
 
 Prints the `run:` line from `stat.tsv`, the hot functions (`fn` lines), then one row per instruction:
 `addr cyc% cycles mem fe br cause instruction`. `BINARY` rebuilds a missing `objdump.txt`.
@@ -86,6 +88,8 @@ Prints the `run:` line from `stat.tsv`, the hot functions (`fn` lines), then one
 | `--fn SYMBOL` | all | Keep functions whose name contains `SYMBOL`. Fails if none has samples. |
 | `--k K` | 4 | Skid distance in rows. `0` turns the skid rule off. |
 | `--bytes B` `--bw GBPS` | off | Together: add a `sol:` line, achieved GB/s over the device bandwidth from `corewait bw`. Needs `time_us` in `stat.tsv`. |
+| `--hashes N` | off | With a local `perf` recording: add the RAPL package energy line (joules, watts, mJ per hash for `N` hashes). |
+| `--gui` | off | Show the same tables in an imkit window. Runs `build/corewait-gui`, built only when `mojo-libs/libs/imkit` is checked out next to this repo; the CLI never needs it. |
 
 Output files: none (stdout).
 
@@ -108,6 +112,17 @@ sets the table size above which the alignment runs in linear memory. Output file
 `ok` or `FAIL budget:` with the measured share. Exit 1 if any rule is breached, or if a rule is bad (wrong
 field count, unknown cause, bad number, no samples in the function, no rules). Output files: none.
 
+## jit
+
+`corewait jit OUT DUMP.txt [NAME]`
+
+Reports the samples of `OUT/perf.data` that fall inside a dumped JIT code buffer, as if it were a library,
+into `OUT/NAME/` (default `OUT/jit/`); then run `corewait show OUT/NAME`. `DUMP.txt` is written by the JIT
+(for RandomX, `RANDOMX_JITDUMP`): a first line `base 0xADDR size N`, then `offset<TAB>label` rows. The `N` code
+bytes sit in `DUMP.bin` beside it. Each label becomes a function. Needs a `perf` recording. Fails with
+`FAIL jit` when `perf.data` or `DUMP.bin` is missing, or when no sample lies inside the buffer. Writes
+`samples.tsv`, `objdump.txt`, `stat.tsv` and `meta.txt` in `OUT/NAME/`.
+
 ## merge
 
 `corewait merge OUT DIR...`
@@ -127,8 +142,9 @@ is derived from it.
 
 `corewait bw DEV`
 
-Runs 1, 2, 4 and all-thread concurrent `stream` probes and prints one line:
-`bw DEV GB/s 1t=N 2t=N 4t=N <threads>t=N`. Needs `build/cwprobe-DEV`, so run `corewait build DEV` first
+Runs 1, 2, 4 and all-thread concurrent `stream` probes (counts above the CPU count are dropped, so a 4-cpu
+device measures 4t once) and prints one line: `bw DEV GB/s 1t=N 2t=N 4t=N <threads>t=N`. An interrupt (TERM
+or INT) kills the stream waiters it started. Needs `build/cwprobe-DEV`, so run `corewait build DEV` first
 (`FAIL bw` otherwise). Takes the phone lock. Output files: none.
 
 ## build
@@ -137,7 +153,8 @@ Runs 1, 2, 4 and all-thread concurrent `stream` probes and prints one line:
 
 Cross-compiles `probes/cwprobe.mojo` for the device and links it with `probes/kgen_shim.c`, so it needs no
 Mojo runtime on the device. Writes `build/cwprobe-DEV` and the logs `build/cwprobe-DEV.log` and
-`build/cwprobe-DEV.link.log`. The probe runs `chase`, `stream`, `fmachain` or `branchy` (`cwprobe KERNEL
+`build/cwprobe-DEV.link.log`. For `firestick` (32-bit ARM, no Mojo target) it compiles `probes/cwprobe32.c`, the
+C twin of the probe, with the NDK's armv7a clang. The probe runs `chase`, `stream`, `fmachain` or `branchy` (`cwprobe KERNEL
 [--n MB] [--go FILE]`).
 
 ## attached
@@ -153,7 +170,7 @@ Exit 0 when the device answers, 3 when it is configured but not reachable (a wif
 |---|---|---|
 | `CW_DEVICES` | all | Config file with the variables below. Default `$HOME/.config/corewait/devices.env`. |
 | `CW_LAPTOP_SSH` | `laptop` | `user@host` of the laptop. |
-| `CW_XIAOMI_ADB`, `CW_FLIP_ADB`, `CW_ONEPLUS_ADB` | phones | adb serial or `ip:port`. |
+| `CW_XIAOMI_ADB`, `CW_FLIP_ADB`, `CW_ONEPLUS_ADB`, `CW_FIRESTICK_ADB` | phones, Fire TV Stick | adb serial or `ip:port`. |
 | `CW_XIAOMI_LOCK` | `xiaomi` | Lock serial, when other tools share the phone. |
 | `CW_LOCK_DIR` | phones | Folder of the phone lock files. Default `$HOME/.cache/corewait`. |
 | `CW_DIV` | `record`, `stat` | Divides every sampling period, for short kernels. |

@@ -15,14 +15,17 @@ corewait record DEV OUT [--dso LIB|auto] [--no-stat] [--pid PID] -- [K=V ...] BI
                                               --dso: report one loaded library of a host process such as python (auto, or a script BINARY: the one with the most cycles);
                                               dsos.tsv ranks all of them. --no-stat: no second run. --pid: sample a running server for as long as BINARY (`sleep 60`) runs
 corewait pick OUT LIB|auto                    report another library of OUT/perf.data without a new run
-corewait show OUT [--top N] [--causes] [--fn SYMBOL] [--k K] [--bytes B --bw GBPS] [--gui]
+corewait show OUT [BINARY] [--top N] [--causes] [--fn SYMBOL] [--k K] [--bytes B --bw GBPS] [--hashes N] [--gui]
                                               one row per instruction: cycles, mem/fe/br events, cause, text;
+                                              --hashes N: with a local perf record, the RAPL package energy line (J, W, mJ/hash for N hashes)
                                               --bytes/--bw add a speed-of-light line: achieved GB/s over the device bw (docs/DEVICES.md)
                                               --gui: the same tables in a window (picture above), build/corewait-gui (imkit), built
-                                              only when mojo-imkit is checked out next to this repo; the CLI never needs it
+                                              only when mojo-libs/libs/imkit is checked out next to this repo; the CLI never needs it
 corewait diff OUT_A OUT_B [--top N]           per-row cycle delta, rows of same-named functions aligned by LCS on the text with register names masked, any size
                                               (O(nm) table up to 40M cells, then Hirschberg: memory linear in the rows; CW_ALIGN_CELLS moves the switch)
 corewait budget OUT FILE                      FILE lines "fn cause max-percent"; exit 1 on a breach (a CI gate for kernels)
+corewait jit OUT DUMP.txt [NAME]              OUT/NAME/ (default jit): the samples inside a dumped JIT code buffer (RANDOMX_JITDUMP), one function per label;
+                                              then `corewait show OUT/NAME`
 corewait merge OUT DIR...                     add repeated recordings of one binary (CW_DIV=20 shortens the sampling periods for a 40 ms kernel)
 corewait stat DEV OUT                         OUT/stat.tsv again from OUT/stat.raw (an event the CPU did not count is left out)
 corewait bw DEV                               sequential-read GB/s with 1, 2, 4 and all concurrent stream probes
@@ -31,7 +34,9 @@ check.sh                                      CPU-only gate: build, record smoke
 check-live.sh DEV [freeze]                    records the four probes on a device, checks each top cause and bw vs stream
 ```
 
-Devices (`desktop laptop xiaomi flip oneplus`) are one table at the top of `corewait`. A phone is locked through
+Devices (`desktop laptop xiaomi flip oneplus firestick`) are one table at the top of `corewait`; the remote ones need `CW_LAPTOP_SSH` or
+`CW_XIAOMI_ADB`, `CW_FLIP_ADB`, `CW_ONEPLUS_ADB`, `CW_FIRESTICK_ADB` (environment, or `~/.config/corewait/devices.env`). The Fire TV Stick is a
+32-bit ARM userland: its probe is `probes/cwprobe32.c`. A phone is locked through
 `$CW_LOCK_DIR/phone-SERIAL.lock` (default `~/.cache/corewait`), taken by `record` and `bw`; the laptop is used only in
 `~/corewait`. `fixtures/DEV-PROBE/` holds committed recordings and `fixtures/golden/` the frozen tables (`FREEZE=1
 ./check.sh` rewrites them, `./check-live.sh DEV freeze` re-records a device).
