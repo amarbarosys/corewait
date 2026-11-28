@@ -264,6 +264,7 @@ record_simpleperf() {
 }
 
 bw() {
+    [ $# -ge 1 ] || fail bw "usage: corewait bw DEVICE"
     local dev=$1 kind how target wd mb serial pin out="" t n run=$here/build/cwprobe-$1 go=go
     dev_row "$dev" >/dev/null; read -r kind how target wd mb serial pin <<<"$(dev_row "$dev")"
     [ -x "$run" ] || fail bw "$run missing: corewait build $dev"
