@@ -855,10 +855,26 @@ struct Opts(Movable):
     var gui: Bool
 
 
+def num_arg(v: String, real: Bool) -> Bool:
+    """A non-negative integer (a decimal number with `real`): digits, at most one dot."""
+    var dots = 0
+    var digits = 0
+    for c in v.as_bytes():
+        if c == 46 and real and dots == 0:
+            dots += 1
+        elif c >= 48 and c <= 57:
+            digits += 1
+        else:
+            return False
+    return digits > 0
+
+
 def parse() raises -> Opts:
     """The command line of corewait, and of corewait-gui, which takes the same one."""
     var args = argv()
     var o = Opts(String(args[1]) if len(args) > 1 else String(""), List[String](), 20, 4, False, 0, 0.0, 0, String(""), False)
+    var seen_bytes = False
+    var seen_bw = False
     var i = 2
     while i < len(args):
         var a = String(args[i])
@@ -867,6 +883,8 @@ def parse() raises -> Opts:
                 fail("usage", a + " needs a value")
             var v = String(args[i + 1])
             i += 1
+            if a != "--fn" and not num_arg(v, a == "--bw"):
+                fail("usage", a + " needs " + ("a number" if a == "--bw" else "an integer"))
             if a == "--top":
                 o.top = Int(v)
             elif a == "--k":
@@ -875,17 +893,23 @@ def parse() raises -> Opts:
                 o.func = v
             elif a == "--bytes":
                 o.bytes_ = Int(v)
+                seen_bytes = True
             elif a == "--bw":
                 o.bw = Float64(v)
+                seen_bw = True
             else:
                 o.hashes = Int(v)
         elif a == "--causes":
             o.causes = True
         elif a == "--gui":
             o.gui = True
+        elif a.startswith("--"):
+            fail("usage", "unknown option " + a)
         else:
             o.pos.append(a)
         i += 1
+    if seen_bytes != seen_bw:
+        fail("usage", "--bytes and --bw go together")
     return o^
 
 

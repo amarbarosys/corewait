@@ -244,6 +244,13 @@ echo "ok 13 roles: zero idiom and cmn are no dependence, a store to memory takes
 ./corewait diff fixtures/rename/a fixtures/rename/b > .work/rename.txt
 head -1 .work/rename.txt | grepq -q "rows changed 0$" || fail diff "renamed registers diff as changed rows: $(head -1 .work/rename.txt)"
 echo "ok 14 diff: a build with other registers aligns row for row"
+# 14b. strict command line: a non-numeric value, an unknown --flag and half of a --bytes/--bw pair exit 1 with FAIL usage
+for o in top k bytes hashes; do bad usage "--$o needs an integer" ./corewait show fixtures/desktop-chase --$o abc; done
+bad usage "--bw needs a number" ./corewait show fixtures/desktop-stream --bytes 100 --bw x
+bad usage "unknown option --tpo" ./corewait show fixtures/desktop-chase --tpo 2
+bad usage "--bytes and --bw go together" ./corewait show fixtures/desktop-stream --bytes 100
+bad usage "--bytes and --bw go together" ./corewait show fixtures/desktop-stream --bw 50
+echo "ok 14b strict command line: bad number, unknown option, --bytes without --bw (and back) exit 1 with FAIL usage"
 # 15. bw cleans up when interrupted: no stream waiter may outlive it (a leftover holds the binary, next upload fails)
 # needs the desktop probe (clang), like the record step: CW_NO_RECORD skips it
 if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; hook; echo "ALL OK"; exit 0; fi
