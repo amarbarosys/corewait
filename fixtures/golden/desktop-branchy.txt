@@ -1,7 +1,7 @@
 run: cycles 2502309118 ipc 0.64 | frontend 74.7% backend 2.5% retiring 12.8% (Zen 4 de_no_dispatch_per_slot and ex_ret_ops over 6 slots per cycle, the PipelineL1 events)
+fn  85.5%  cwprobe::branchy_k
 fn   7.6%  cwprobe::up
 fn   6.9%  cwprobe::down
-fn  85.5%  cwprobe::branchy_k
     addr   cyc%       cycles         mem        fe        br  cause  instruction
     147a  41.2%    997000000           0     11000  28910000  branch call 0x1420 <cwprobe::up(::SIMD[DType.uint64, 1])>
     1463  39.8%    964000000           0     10000  26400000  branch call 0x1430 <cwprobe::down(::SIMD[DType.uint64, 1])>

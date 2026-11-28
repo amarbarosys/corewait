@@ -1,7 +1,7 @@
 run: cycles 1377417755 ipc 0.98 | frontend 26.5% backend 4.9% backend-mem 0.1% retiring 68.6% (ARM STALL_FRONTEND, STALL_BACKEND, STALL_BACKEND_MEM over cycles; retiring = the rest)
+fn  74.5%  cwprobe::branchy_k
 fn  15.0%  cwprobe::up
 fn  10.4%  cwprobe::down
-fn  74.5%  cwprobe::branchy_k
 fn   0.1%  cwprobe::fill_k
     addr   cyc%       cycles         mem        fe        br  cause  instruction
     8218  28.5%    375000000     6000000  79000000  17760000  branch tbz w8, #0x0, 0x8200 <cwprobe::branchy_k(::Pointer[True, `0 

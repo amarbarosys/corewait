@@ -1,7 +1,7 @@
 run: cycles 1391110894 ipc 0.55 | frontend 45.8% bad-spec 24.3% backend 14.8% retiring 15.2% (Skylake topdown-* events over 4 slots per cycle, two perf stat passes of 3 counters each; backend = what fetch bubbles, retiring and bad speculation leave)
+fn  70.0%  cwprobe::branchy_k
 fn  15.1%  cwprobe::up
 fn  14.8%  cwprobe::down
-fn  70.0%  cwprobe::branchy_k
 fn   0.1%  cwprobe::fill_k
     addr   cyc%       cycles         mem        fe        br  cause  instruction
     14aa  17.3%    232000000       40000  49000000   9830000  branch call 0x1450 <cwprobe::up(::SIMD[DType.uint64, 1])>

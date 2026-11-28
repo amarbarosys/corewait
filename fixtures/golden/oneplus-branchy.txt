@@ -1,7 +1,7 @@
 run: cycles 870296953 ipc 0.73 | frontend 28.7% backend 17.0% backend-mem 0.0% retiring 54.4% (ARM STALL_FRONTEND, STALL_BACKEND, STALL_BACKEND_MEM over cycles; retiring = the rest)
+fn  83.1%  cwprobe::branchy_k
 fn   8.4%  cwprobe::up
 fn   8.4%  cwprobe::down
-fn  83.1%  cwprobe::branchy_k
 fn   0.1%  cwprobe::fill_k
     addr   cyc%       cycles         mem        fe        br  cause  instruction
     8200  40.5%    337000000    15000000  37000000   3600000  mem    ldrb w8, [x20], #0x8

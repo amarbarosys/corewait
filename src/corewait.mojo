@@ -543,9 +543,16 @@ def show(an: Analysis, func: String, top: Int, causes: Bool, bytes_: Int, bw: Fl
             print(rpad(cname(c), 8) + lpad(String(by_cause[c]), 14) + lpad(pct(by_cause[c], total), 8))
         print(rpad("total", 8) + lpad(String(total), 14) + "  raw " + String(raw) + (" unmapped " + String(an.unmapped) if an.unmapped > 0 else String("")))
         return
+    var fkeys = List[UInt128]()  # functions hottest first, ties in objdump order, at most top
     for i in range(len(an.fns)):
         if sel[i] and an.raw[i] > 0:
-            print("fn " + lpad(pct(an.raw[i], raw), 6) + "  " + an.fns[i])
+            fkeys.append(rank(an.raw[i], i))
+    sort(fkeys)
+    for q in range(min(top, len(fkeys))):
+        var i = unrank(fkeys[len(fkeys) - 1 - q])
+        print("fn " + lpad(pct(an.raw[i], raw), 6) + "  " + an.fns[i])
+    if len(fkeys) > top:
+        print("fn  ... " + String(len(fkeys) - top) + " more")
     print(lpad("addr", 8) + lpad("cyc%", 7) + lpad("cycles", 13) + lpad("mem", 12) + lpad("fe", 10) + lpad("br", 10) + "  " + rpad("cause", 7) + "instruction")
     for ri in hot(an, sel, top):
         ref r = an.ins[ri]

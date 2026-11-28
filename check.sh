@@ -251,6 +251,11 @@ bad usage "unknown option --tpo" ./corewait show fixtures/desktop-chase --tpo 2
 bad usage "--bytes and --bw go together" ./corewait show fixtures/desktop-stream --bytes 100
 bad usage "--bytes and --bw go together" ./corewait show fixtures/desktop-stream --bw 50
 echo "ok 14b strict command line: bad number, unknown option, --bytes without --bw (and back) exit 1 with FAIL usage"
+# 14c. fn table: hottest first (it was objdump order), capped at --top with a "fn  ... N more" line
+./corewait show fixtures/desktop-branchy --top 12 | grep '^fn ' | grep -v ' more$' | gawk '{print $2+0}' | sort -c -rn || fail fn "the fn table is not sorted hottest first"
+./corewait show fixtures/desktop-branchy --top 1 > .work/fn-cap.txt
+[ "$(grep -c '^fn ' .work/fn-cap.txt)" = 2 ] && grep -qx 'fn  \.\.\. 2 more' .work/fn-cap.txt || fail fn "--top 1 did not cut the fn table to one line and a more line: $(grep '^fn ' .work/fn-cap.txt)"
+echo "ok 14c fn table: sorted hottest first, cut at --top with a more line"
 # 15. bw cleans up when interrupted: no stream waiter may outlive it (a leftover holds the binary, next upload fails)
 # needs the desktop probe (clang), like the record step: CW_NO_RECORD skips it
 if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; hook; echo "ALL OK"; exit 0; fi
