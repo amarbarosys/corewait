@@ -3,7 +3,7 @@
 All notable changes to corewait. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/). Full notes per release in `docs/releases/`.
 
-## [1.2.0](docs/releases/v1.2.0.md) - 2026-11-28
+## [v1.2.0](docs/releases/v1.2.0.md) - 2026-11-28
 
 ### Added
 - `firestick` device: Fire TV Stick 4K (4x Cortex-A55, 32-bit userland) over adb with simpleperf, a 32-bit probe
