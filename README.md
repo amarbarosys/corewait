@@ -9,6 +9,27 @@ with a cause on every row. Devices and counters: `docs/DEVICES.md`.
 
 ![corewait show --gui on the pointer-chase fixture: run line, cause shares, hottest rows](docs/img/gui.png)
 
+## Capabilities
+
+| Capability | Command | Platform |
+|---|---|---|
+| Record a program under the profiler | `corewait record desktop OUT -- ./bin` | x86-64 Linux with `perf` (Zen 4 desktop, Skylake laptop over ssh) |
+| Record a phone, no root | `corewait record flip OUT -- ./bin` | Android arm64 over adb with simpleperf: Z Flip4 (Cortex-X2/A710/A510), Xiaomi (Oryon), OnePlus (A76) |
+| Record a Fire TV Stick | `corewait record firestick OUT -- ./bin` | Fire TV Stick 4K 2nd gen, 32-bit ARM (Cortex-A55), adb |
+| Cross-build the probe for a device | `corewait build flip` | host to the device ISA, no Mojo runtime on the device |
+| Profile a Python or server process | `corewait record desktop OUT --dso auto -- python job.py` | x86-64 Linux; `--pid PID` samples a running process |
+| Read the cause of every row | `corewait show OUT` | any recording |
+| Cause table only | `corewait show OUT --causes` | any recording |
+| Show the window | `corewait show OUT --gui` | Linux desktop, needs mojo-imkit next to this repo |
+| Package energy per hash | `corewait show OUT --hashes N` | local x86-64 Linux `perf` record, RAPL powercap |
+| Speed of light vs memory bandwidth | `corewait bw desktop` | all devices; then `show OUT --bytes B --bw GBPS` |
+| Compare two recordings | `corewait diff OUT_A OUT_B` | any two recordings of one binary |
+| Budget gate for CI | `corewait budget OUT FILE` | any recording; exit 1 on a breach |
+| Add repeated recordings of one binary | `corewait merge OUT DIR...` | any recordings; `CW_DIV=20` for a 40 ms kernel |
+| Samples inside a dumped JIT buffer | `corewait jit OUT DUMP.txt` | x86-64 Linux, `RANDOMX_JITDUMP` style dump |
+
+Detail: [`docs/api.md`](docs/api.md) for every flag, [`docs/DEVICES.md`](docs/DEVICES.md) for devices and counters.
+
 ```
 corewait build DEV                            build/cwprobe-DEV: the probe cross-compiled for the device (no Mojo runtime on it)
 corewait record DEV OUT [--dso LIB|auto] [--no-stat] [--pid PID] -- [K=V ...] BINARY [ARGS...]   samples.tsv + stat.tsv + objdump.txt + meta.txt in OUT
