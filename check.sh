@@ -290,7 +290,9 @@ echo "ok 14g read-destination forms: vpdp*, vpmadd52*, vpternlog*, AArch64 fmla 
 ./corewait show fixtures/lcd/busy --fn busy_k --causes | gawk '$1=="busy"{b=$2+0} $1=="dep"{d=$2+0} END{exit !(b>4*d)}' || fail rule "popcnt loop (ipc 4.57) is not busy"
 ./corewait show fixtures/lcd/fpsum --fn fpsum_k --causes | gawk '$1=="busy"{b=$2+0} $1=="dep"{d=$2+0} END{exit !(d>4*b)}' || fail rule "scalar FP sum (ipc 0.46) is not dep"
 ./corewait show fixtures/lcd/call --causes | gawk '$1=="busy"{b=$2+0} $1=="dep"{d=$2+0} END{exit !(b>4*d)}' || fail rule "a chain through a call is dep: the call clears the latencies"
-echo "ok 14h cause rule: popcnt (ipc 4.57) busy, scalar FP sum (ipc 0.46) dep, a chain through a call busy"
+./corewait show fixtures/lcd/l2branchy --fn branchy_k --causes | gawk '$1 ~ /^(mem|fe|dep|branch|busy)$/ && $2+0>best {best=$2+0; got=$1} END{exit got!="branch"}' \
+    || fail rule "branchy at load 50 (57 fills past L2 against 68.8M mispredicts) is not branch: a sparse memory event made it mem"
+echo "ok 14h cause rule: popcnt (ipc 4.57) busy, scalar FP sum (ipc 0.46) dep, a chain through a call busy, sparse fills no mem"
 # 15. bw cleans up when interrupted: no stream waiter may outlive it (a leftover holds the binary, next upload fails)
 # needs the desktop probe (clang), like the record step: CW_NO_RECORD skips it
 if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; hook; echo "ALL OK"; exit 0; fi

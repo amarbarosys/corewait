@@ -1,0 +1,1870 @@
+0000000000001420 <cwprobe::up(::SIMD[DType.uint64, 1])>:
+    1420:      	lea	rax, [rdi + 2*rdi + 0x1]
+    1425:      	ret
+    1426:      	nop	word ptr cs:[rax + rax]
+
+0000000000001430 <cwprobe::down(::SIMD[DType.uint64, 1])>:
+    1430:      	mov	rax, rdi
+    1433:      	shr	rax, 0x3
+    1437:      	xor	rax, rdi
+    143a:      	ret
+    143b:      	nop	dword ptr [rax + rax]
+
+0000000000001440 <cwprobe::branchy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])>:
+    1440:      	mov	rax, rdx
+    1443:      	test	rsi, rsi
+    1446:      	jle	0x148c <cwprobe::branchy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x4c>
+    1448:      	push	r15
+    144a:      	push	r14
+    144c:      	push	rbx
+    144d:      	mov	rbx, rsi
+    1450:      	mov	r14, rdi
+    1453:      	xor	r15d, r15d
+    1456:      	jmp	0x1470 <cwprobe::branchy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x30>
+    1458:      	nop	dword ptr [rax + rax]
+    1460:      	mov	rdi, rax
+    1463:      	call	0x1430 <cwprobe::down(::SIMD[DType.uint64, 1])>
+    1468:      	inc	r15
+    146b:      	cmp	rbx, r15
+    146e:      	je	0x1487 <cwprobe::branchy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x47>
+    1470:      	test	byte ptr [r14 + 8*r15], 0x1
+    1475:      	je	0x1460 <cwprobe::branchy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x20>
+    1477:      	mov	rdi, rax
+    147a:      	call	0x1420 <cwprobe::up(::SIMD[DType.uint64, 1])>
+    147f:      	inc	r15
+    1482:      	cmp	rbx, r15
+    1485:      	jne	0x1470 <cwprobe::branchy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x30>
+    1487:      	pop	rbx
+    1488:      	pop	r14
+    148a:      	pop	r15
+    148c:      	ret
+    148d:      	nop	dword ptr [rax]
+
+0000000000001510 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)>:
+    1510:      	test	rsi, rsi
+    1513:      	jle	0x159a <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x8a>
+    1519:      	test	dl, 0x1
+    151c:      	je	0x1557 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x47>
+    151e:      	lea	rax, [rsi - 0x1]
+    1522:      	movabs	rcx, 0x14057b7ef767814f
+    152c:      	movabs	r8, 0x5851f42d4c957f2d
+    1536:      	xor	edx, edx
+    1538:      	nop	dword ptr [rax + rax]
+    1540:      	mov	r9, rcx
+    1543:      	and	r9, rax
+    1546:      	add	rcx, r8
+    1549:      	mov	qword ptr [rdi + 8*rdx], r9
+    154d:      	inc	rdx
+    1550:      	cmp	rsi, rdx
+    1553:      	jne	0x1540 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x30>
+    1555:      	jmp	0x159a <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x8a>
+    1557:      	movabs	rcx, 0x139408dcbbf7a44
+    1561:      	xor	eax, eax
+    1563:      	nop	word ptr cs:[rax + rax]
+    1570:      	mov	rdx, rcx
+    1573:      	shl	rdx, 0xd
+    1577:      	xor	rdx, rcx
+    157a:      	mov	r8, rdx
+    157d:      	shr	r8, 0x7
+    1581:      	xor	r8, rdx
+    1584:      	mov	rcx, r8
+    1587:      	shl	rcx, 0x11
+    158b:      	xor	rcx, r8
+    158e:      	mov	qword ptr [rdi + 8*rax], rcx
+    1592:      	inc	rax
+    1595:      	cmp	rsi, rax
+    1598:      	jne	0x1570 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x60>
+    159a:      	ret
+    159b:      	nop	dword ptr [rax + rax]
+
+00000000000015a0 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])>:
+    15a0:      	push	rbp
+    15a1:      	push	r15
+    15a3:      	push	r14
+    15a5:      	push	rbx
+    15a6:      	sub	rsp, 0x78
+    15aa:      	vcvtsi2sd	xmm0, xmm15, rcx
+    15af:      	vdivsd	xmm0, xmm0, qword ptr [rip + 0x6a61] # 0x8018 <_IO_stdin_used+0x18>
+    15b7:      	mov	rcx, qword ptr [rdi + 0x10]
+    15bb:      	mov	rax, r8
+    15be:      	and	eax, 0x1
+    15c1:      	mov	r8, rdx
+    15c4:      	mov	rdx, rsi
+    15c7:      	test	rcx, rcx
+    15ca:      	js	0x1620 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x80>
+    15cc:      	cmp	qword ptr [rdi + 0x8], 0x6
+    15d1:      	jne	0x165a <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0xba>
+    15d7:      	mov	rsi, qword ptr [rdi]
+    15da:      	lea	r9, [rip + 0x6aef]      # 0x80d0 <static_string_fbeb227e37f4524b>
+    15e1:      	cmp	rsi, r9
+    15e4:      	je	0x164b <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0xab>
+    15e6:      	lea	r9, [rip + 0x6ad3]      # 0x80c0 <static_string_a8b5f0e751b52139>
+    15ed:      	lea	rbx, [rip + 0x6adc]     # 0x80d0 <static_string_fbeb227e37f4524b>
+    15f4:      	lea	r11, [rip + 0x6a75]     # 0x8070 <static_string_33a26e771d00d742>
+    15fb:      	xor	r10d, r10d
+    15fe:      	nop
+    1600:      	cmp	r10, 0x6
+    1604:      	je	0x1669 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0xc9>
+    1606:      	movzx	ebp, byte ptr [rsi + r10]
+    160b:      	cmp	bpl, byte ptr [r10 + rbx]
+    160f:      	lea	r10, [r10 + 0x1]
+    1613:      	je	0x1600 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x60>
+    1615:      	mov	r10d, 0x8
+    161b:      	mov	r9, r11
+    161e:      	jmp	0x166f <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0xcf>
+    1620:      	movabs	rsi, 0x1f00000000000000
+    162a:      	movabs	r9, 0x600000000000000
+    1634:      	and	rsi, rcx
+    1637:      	cmp	rsi, r9
+    163a:      	jne	0x165a <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0xba>
+    163c:      	lea	r9, [rip + 0x6a8d]      # 0x80d0 <static_string_fbeb227e37f4524b>
+    1643:      	mov	rsi, rdi
+    1646:      	cmp	rdi, r9
+    1649:      	jne	0x15e6 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x46>
+    164b:      	mov	r10d, 0x4
+    1651:      	lea	r9, [rip + 0x6a68]      # 0x80c0 <static_string_a8b5f0e751b52139>
+    1658:      	jmp	0x166f <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0xcf>
+    165a:      	mov	r10d, 0x8
+    1660:      	lea	r9, [rip + 0x6a09]      # 0x8070 <static_string_33a26e771d00d742>
+    1667:      	jmp	0x166f <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0xcf>
+    1669:      	mov	r10d, 0x4
+    166f:      	vcvtsi2sd	xmm1, xmm15, r8
+    1674:      	movabs	rsi, 0x2000000000000000
+    167e:      	mov	qword ptr [rsp], r9
+    1682:      	mov	qword ptr [rsp + 0x8], r10
+    1687:      	mov	qword ptr [rsp + 0x10], rsi
+    168c:      	vdivsd	xmm1, xmm1, xmm0
+    1690:      	test	rcx, rcx
+    1693:      	js	0x16eb <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x14b>
+    1695:      	cmp	qword ptr [rdi + 0x8], 0x6
+    169a:      	jne	0x1720 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x180>
+    16a0:      	mov	rcx, qword ptr [rdi]
+    16a3:      	lea	r9, [rip + 0x6a26]      # 0x80d0 <static_string_fbeb227e37f4524b>
+    16aa:      	cmp	rcx, r9
+    16ad:      	je	0x1716 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x176>
+    16af:      	vmovsd	xmm2, qword ptr [rip + 0x6961] # 0x8018 <_IO_stdin_used+0x18>
+    16b7:      	vmovsd	xmm3, qword ptr [rip + 0x6961] # 0x8020 <_IO_stdin_used+0x20>
+    16bf:      	lea	r10, [rip + 0x6a0a]     # 0x80d0 <static_string_fbeb227e37f4524b>
+    16c6:      	xor	r9d, r9d
+    16c9:      	nop	dword ptr [rax]
+    16d0:      	cmp	r9, 0x6
+    16d4:      	je	0x1728 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x188>
+    16d6:      	movzx	r11d, byte ptr [rcx + r9]
+    16db:      	cmp	r11b, byte ptr [r9 + r10]
+    16df:      	lea	r9, [r9 + 0x1]
+    16e3:      	je	0x16d0 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x130>
+    16e5:      	vmovapd	xmm2, xmm3
+    16e9:      	jmp	0x1728 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x188>
+    16eb:      	movabs	r9, 0x1f00000000000000
+    16f5:      	movabs	r10, 0x600000000000000
+    16ff:      	and	rcx, r9
+    1702:      	cmp	rcx, r10
+    1705:      	jne	0x1720 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x180>
+    1707:      	lea	r9, [rip + 0x69c2]      # 0x80d0 <static_string_fbeb227e37f4524b>
+    170e:      	mov	rcx, rdi
+    1711:      	cmp	rdi, r9
+    1714:      	jne	0x16af <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x10f>
+    1716:      	vmovsd	xmm2, qword ptr [rip + 0x68fa] # 0x8018 <_IO_stdin_used+0x18>
+    171e:      	jmp	0x1728 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x188>
+    1720:      	vmovsd	xmm2, qword ptr [rip + 0x68f8] # 0x8020 <_IO_stdin_used+0x20>
+    1728:      	lea	rcx, [rip + 0x6951]     # 0x8080 <static_string_15511838863191fb>
+    172f:      	mov	qword ptr [rsp + 0x20], 0x2
+    1738:      	mov	qword ptr [rsp + 0x38], 0x5
+    1741:      	movabs	rbx, 0x4000000000000000
+    174b:      	mov	qword ptr [rsp + 0x50], 0x1
+    1754:      	vdivsd	xmm1, xmm1, xmm2
+    1758:      	mov	qword ptr [rsp + 0x68], 0x5
+    1761:      	mov	qword ptr [rsp + 0x18], rcx
+    1766:      	lea	rcx, [rip + 0x6923]     # 0x8090 <static_string_31868980c71638ca>
+    176d:      	mov	qword ptr [rsp + 0x28], rsi
+    1772:      	mov	qword ptr [rsp + 0x30], rcx
+    1777:      	lea	rcx, [rip + 0x6922]     # 0x80a0 <static_string_bc8052da541822ce>
+    177e:      	mov	qword ptr [rsp + 0x40], rsi
+    1783:      	mov	qword ptr [rsp + 0x48], rcx
+    1788:      	lea	rcx, [rip + 0x6921]     # 0x80b0 <static_string_0b42bda6f0955a1d>
+    178f:      	mov	qword ptr [rsp + 0x58], rsi
+    1794:      	mov	qword ptr [rsp + 0x60], rcx
+    1799:      	mov	qword ptr [rsp + 0x70], rsi
+    179e:      	sub	rsp, 0x8
+    17a2:      	lea	r10, [rip + 0x9437]     # 0xabe0 <static_string_bbe01a6a523daf15>
+    17a9:      	lea	r11, [rip + 0x9440]     # 0xabf0 <static_string_a8d4ace0dc8d360e>
+    17b0:      	lea	r14, [rsp + 0x8]
+    17b5:      	lea	r15, [rsp + 0x68]
+    17ba:      	lea	rsi, [rsp + 0x20]
+    17bf:      	lea	rcx, [rsp + 0x38]
+    17c4:      	lea	r9, [rsp + 0x50]
+    17c9:      	push	0x1
+    17cb:      	push	0x0
+    17cd:      	push	0x1
+    17cf:      	push	r10
+    17d1:      	push	0x1
+    17d3:      	push	r11
+    17d5:      	push	r14
+    17d7:      	push	rax
+    17d8:      	push	r15
+    17da:      	call	0x6ae0 <std::io::io::print[KGENParamList[::Writable & ::AnyType],*::Writable & ::AnyType,LITImmOrigin,::Origin[False, $2],LITImmOrigin,::Origin[False, $4],LITImmOrigin,::Origin[False, $6]](*$0,sep:::StringSpan[$4, $5],end:::StringSpan[$6, $7],flush:::Bool,file:::RawFileDescriptor$),Ts.values`=[[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],[typevalue<#kgen.instref<std::simd::SIMD,dtype=index,length=1>>, scalar<index>],[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],[typevalue<#kgen.instref<std::simd::SIMD,dtype=index,length=1>>, scalar<index>],[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],[typevalue<#kgen.instref<std::simd::SIMD,dtype=f64,length=1>>, scalar<f64>],[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],[typevalue<#kgen.instref<std::simd::SIMD,dtype=ui64,length=1>>, scalar<ui64>],[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],[typevalue<#kgen.instref<std::simd::SIMD,dtype=f64,length=1>>, scalar<f64>]]>
+    17df:      	add	rsp, 0x50
+    17e3:      	test	byte ptr [rsp + 0x77], 0x40
+    17e8:      	je	0x17ff <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x25f>
+    17ea:      	mov	rdi, qword ptr [rsp + 0x60]
+    17ef:      	lock
+    17f0:      	dec	qword ptr [rdi - 0x8]
+    17f4:      	jne	0x17ff <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x25f>
+    17f6:      	add	rdi, -0x8
+    17fa:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    17ff:      	test	qword ptr [rsp + 0x58], rbx
+    1804:      	je	0x181b <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x27b>
+    1806:      	mov	rdi, qword ptr [rsp + 0x48]
+    180b:      	lock
+    180c:      	dec	qword ptr [rdi - 0x8]
+    1810:      	jne	0x181b <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x27b>
+    1812:      	add	rdi, -0x8
+    1816:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    181b:      	test	qword ptr [rsp + 0x40], rbx
+    1820:      	je	0x1837 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x297>
+    1822:      	mov	rdi, qword ptr [rsp + 0x30]
+    1827:      	lock
+    1828:      	dec	qword ptr [rdi - 0x8]
+    182c:      	jne	0x1837 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x297>
+    182e:      	add	rdi, -0x8
+    1832:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    1837:      	test	qword ptr [rsp + 0x28], rbx
+    183c:      	je	0x1853 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x2b3>
+    183e:      	mov	rdi, qword ptr [rsp + 0x18]
+    1843:      	lock
+    1844:      	dec	qword ptr [rdi - 0x8]
+    1848:      	jne	0x1853 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x2b3>
+    184a:      	add	rdi, -0x8
+    184e:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    1853:      	test	qword ptr [rsp + 0x10], rbx
+    1858:      	je	0x186e <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x2ce>
+    185a:      	mov	rdi, qword ptr [rsp]
+    185e:      	lock
+    185f:      	dec	qword ptr [rdi - 0x8]
+    1863:      	jne	0x186e <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])+0x2ce>
+    1865:      	add	rdi, -0x8
+    1869:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    186e:      	add	rsp, 0x78
+    1872:      	pop	rbx
+    1873:      	pop	r14
+    1875:      	pop	r15
+    1877:      	pop	rbp
+    1878:      	ret
+    1879:      	nop	dword ptr [rax]
+
+0000000000001880 <main>:
+    1880:      	push	rbp
+    1881:      	push	r15
+    1883:      	push	r14
+    1885:      	push	r13
+    1887:      	push	r12
+    1889:      	push	rbx
+    188a:      	sub	rsp, 0x1188
+    1891:      	mov	rbx, rsi
+    1894:      	mov	ebp, edi
+    1896:      	call	0x7370 <KGEN_CompilerRT_AsyncRT_GetCurrentCPUDevice>
+    189b:      	test	rax, rax
+    189e:      	jne	0x18bf <main+0x3f>
+    18a0:      	lea	rdx, [rip + 0x4ca9]     # 0x6550 <std::builtin::_startup::__wrap_and_execute_raising_main[def() raises thin -> None](::SIMD[DType.int32, 1],!kgen.pointer<pointer<scalar<ui8>>>),main_func=cwprobe::main()_closure_0>
+    18a7:      	lea	rcx, [rip + 0x4caa]     # 0x6558 <std::builtin::_startup::__wrap_and_execute_raising_main[def() raises thin -> None](::SIMD[DType.int32, 1],!kgen.pointer<pointer<scalar<ui8>>>),main_func=cwprobe::main()_closure_1>
+    18ae:      	lea	rdi, [rip + 0x69fb]     # 0x82b0 <static_string_a61c3395ab9379d9>
+    18b5:      	mov	esi, 0x7
+    18ba:      	call	0x71e0 <KGEN_CompilerRT_GetOrCreateGlobal>
+    18bf:      	movabs	r14, 0x2000000000000000
+    18c9:      	mov	edi, ebp
+    18cb:      	mov	rsi, rbx
+    18ce:      	call	0x7380 <KGEN_CompilerRT_SetArgV>
+    18d3:      	call	0x73a1 <KGEN_CompilerRT_PrintStackTraceOnFault>
+    18d8:      	call	0x7480 <cw_argc>
+    18dd:      	mov	r13, rax
+    18e0:      	cmp	rax, 0x2
+    18e4:      	jl	0x19bf <main+0x13f>
+    18ea:      	mov	edi, 0x1
+    18ef:      	mov	r14d, 0x1
+    18f5:      	call	0x7490 <cw_arg_len>
+    18fa:      	mov	r12, rax
+    18fd:      	mov	r15, rax
+    1900:      	test	rax, rax
+    1903:      	jle	0x19e3 <main+0x163>
+    1909:      	mov	edi, 0x1
+    190e:      	xor	esi, esi
+    1910:      	xor	edx, edx
+    1912:      	mov	rcx, r15
+    1915:      	call	0x3b50 <std::collections::list::List::_realloc(::List[$0],::SIMD[DType.int, 1]){conforms_to($0, ::AnyType & ::Movable)},T=[typevalue<#kgen.instref<std::simd::SIMD,dtype=ui8,length=1>>, scalar<ui8>]>
+    191a:      	test	rdx, rdx
+    191d:      	mov	r14, rax
+    1920:      	setg	bl
+    1923:      	sub	r12, rcx
+    1926:      	test	r12, r12
+    1929:      	jle	0x193b <main+0xbb>
+    192b:      	mov	rdi, r14
+    192e:      	add	rdi, rcx
+    1931:      	xor	esi, esi
+    1933:      	mov	rdx, r12
+    1936:      	call	0x10b0 <memset@plt>
+    193b:      	mov	edi, 0x1
+    1940:      	mov	rsi, r14
+    1943:      	call	0x74b0 <cw_arg>
+    1948:      	lea	rdx, [rip + 0x90e1]     # 0xaa30 <static_string_978d8d34847e5196>
+    194f:      	lea	r8, [rsp + 0x170]
+    1957:      	mov	rdi, r14
+    195a:      	mov	rsi, r15
+    195d:      	xor	ecx, ecx
+    195f:      	call	0x3ce0 <std::collections::string::string::String::__init__[KGENParamList[::Writable & ::AnyType],*::Writable & ::AnyType,LITImmOrigin,::Origin[False, $2]](*$0,sep:::StringSpan[ImmStaticOrigin, ::Origin[False, ImmStaticOrigin]()],end:::StringSpan[ImmStaticOrigin, ::Origin[False, ImmStaticOrigin]()]),Ts.values`2x=[[typevalue<#kgen.instref<std::collections::string::string_span::StringSpan,origin._mlir_origin`={  },origin={  }>>, struct<(pointer<none>, scalar<index>)>]]>
+    1964:      	test	bl, bl
+    1966:      	je	0x1970 <main+0xf0>
+    1968:      	mov	rdi, r14
+    196b:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    1970:      	mov	rax, qword ptr [rsp + 0x170]
+    1978:      	mov	rdx, qword ptr [rsp + 0x178]
+    1980:      	mov	rcx, qword ptr [rsp + 0x180]
+    1988:      	mov	qword ptr [rsp + 0x10], rax
+    198d:      	mov	qword ptr [rsp + 0x18], rdx
+    1992:      	mov	qword ptr [rsp + 0x20], rcx
+    1997:      	test	rcx, rcx
+    199a:      	js	0x19f8 <main+0x178>
+    199c:      	cmp	rdx, 0x7
+    19a0:      	jne	0x1a4e <main+0x1ce>
+    19a6:      	mov	edx, 0x7
+    19ab:      	lea	rdi, [rip + 0x67ce]     # 0x8180 <static_string_8357372570a3a04e>
+    19b2:      	mov	rsi, rax
+    19b5:      	cmp	rax, rdi
+    19b8:      	jne	0x1a1c <main+0x19c>
+    19ba:      	jmp	0x1ae9 <main+0x269>
+    19bf:      	lea	rax, [rip + 0x923a]     # 0xac00 <static_string_c44bdff4074eecdb>
+    19c6:      	mov	qword ptr [rsp + 0x10], rax
+    19cb:      	mov	qword ptr [rsp + 0x18], 0x0
+    19d4:      	mov	qword ptr [rsp + 0x20], r14
+    19d9:      	mov	ecx, 0x100
+    19de:      	jmp	0x1aee <main+0x26e>
+    19e3:      	xor	ecx, ecx
+    19e5:      	xor	ebx, ebx
+    19e7:      	sub	r12, rcx
+    19ea:      	test	r12, r12
+    19ed:      	jg	0x192b <main+0xab>
+    19f3:      	jmp	0x193b <main+0xbb>
+    19f8:      	movabs	rdi, 0x1f00000000000000
+    1a02:      	mov	rsi, rcx
+    1a05:      	movabs	r8, 0x700000000000000
+    1a0f:      	and	rsi, rdi
+    1a12:      	cmp	rsi, r8
+    1a15:      	jne	0x1a81 <main+0x201>
+    1a17:      	lea	rsi, [rsp + 0x10]
+    1a1c:      	lea	r8, [rip + 0x675d]      # 0x8180 <static_string_8357372570a3a04e>
+    1a23:      	xor	edi, edi
+    1a25:      	nop	word ptr cs:[rax + rax]
+    1a30:      	cmp	rdi, 0x7
+    1a34:      	je	0x1ae9 <main+0x269>
+    1a3a:      	movzx	r9d, byte ptr [rsi + rdi]
+    1a3f:      	cmp	r9b, byte ptr [rdi + r8]
+    1a43:      	lea	rdi, [rdi + 0x1]
+    1a47:      	je	0x1a30 <main+0x1b0>
+    1a49:      	test	rcx, rcx
+    1a4c:      	js	0x1a71 <main+0x1f1>
+    1a4e:      	cmp	rdx, 0x8
+    1a52:      	jne	0x1ace <main+0x24e>
+    1a54:      	lea	rdx, [rip + 0x6715]     # 0x8170 <static_string_3fd50e2aaa14e670>
+    1a5b:      	cmp	rax, rdx
+    1a5e:      	je	0x1ae9 <main+0x269>
+    1a64:      	mov	sil, 0x1
+    1a67:      	mov	edx, 0x8
+    1a6c:      	mov	rdi, rax
+    1a6f:      	jmp	0x1a9b <main+0x21b>
+    1a71:      	movabs	rdi, 0x1f00000000000000
+    1a7b:      	mov	rsi, rcx
+    1a7e:      	and	rsi, rdi
+    1a81:      	movabs	rdi, 0x800000000000000
+    1a8b:      	cmp	rsi, rdi
+    1a8e:      	jne	0x353a <main+0x1cba>
+    1a94:      	lea	rdi, [rsp + 0x10]
+    1a99:      	xor	esi, esi
+    1a9b:      	lea	r9, [rip + 0x66ce]      # 0x8170 <static_string_3fd50e2aaa14e670>
+    1aa2:      	xor	r8d, r8d
+    1aa5:      	nop	word ptr cs:[rax + rax]
+    1ab0:      	cmp	r8, 0x8
+    1ab4:      	je	0x1ae9 <main+0x269>
+    1ab6:      	movzx	r10d, byte ptr [rdi + r8]
+    1abb:      	cmp	r10b, byte ptr [r8 + r9]
+    1abf:      	lea	r8, [r8 + 0x1]
+    1ac3:      	je	0x1ab0 <main+0x230>
+    1ac5:      	test	sil, sil
+    1ac8:      	je	0x352a <main+0x1caa>
+    1ace:      	mov	ecx, 0x100
+    1ad3:      	cmp	rdx, 0x4
+    1ad7:      	jne	0x1aee <main+0x26e>
+    1ad9:      	lea	rcx, [rip + 0x6680]     # 0x8160 <static_string_8c1f742b800ad373>
+    1ae0:      	cmp	rax, rcx
+    1ae3:      	jne	0x3557 <main+0x1cd7>
+    1ae9:      	mov	ecx, 0x1
+    1aee:      	dec	r13
+    1af1:      	mov	qword ptr [rsp + 0x78], rcx
+    1af6:      	movabs	r14, 0x4000000000000000
+    1b00:      	mov	r12d, 0x2
+    1b06:      	cmp	r13, 0x3
+    1b0a:      	cmovl	r13, r12
+    1b0e:      	mov	qword ptr [rsp + 0xa0], r13
+    1b16:      	jl	0x2a5a <main+0x11da>
+    1b1c:      	mov	eax, 0x3
+    1b21:      	mov	qword ptr [rsp + 0xb0], 0x0
+    1b2d:      	jmp	0x1b4d <main+0x2cd>
+    1b2f:      	nop
+    1b30:      	mov	qword ptr [rsp + 0xb0], rbx
+    1b38:      	lea	rax, [rbp + 0x1]
+    1b3c:      	mov	r12, rbp
+    1b3f:      	cmp	rbp, qword ptr [rsp + 0xa0]
+    1b47:      	je	0x2a66 <main+0x11e6>
+    1b4d:      	mov	rdi, r12
+    1b50:      	mov	rbp, rax
+    1b53:      	call	0x7490 <cw_arg_len>
+    1b58:      	mov	r13, rax
+    1b5b:      	test	rax, rax
+    1b5e:      	jle	0x1c10 <main+0x390>
+    1b64:      	mov	edi, 0x1
+    1b69:      	xor	esi, esi
+    1b6b:      	xor	edx, edx
+    1b6d:      	mov	rcx, r13
+    1b70:      	call	0x3b50 <std::collections::list::List::_realloc(::List[$0],::SIMD[DType.int, 1]){conforms_to($0, ::AnyType & ::Movable)},T=[typevalue<#kgen.instref<std::simd::SIMD,dtype=ui8,length=1>>, scalar<ui8>]>
+    1b75:      	test	rdx, rdx
+    1b78:      	mov	r15, rax
+    1b7b:      	setg	bl
+    1b7e:      	mov	rdx, r13
+    1b81:      	sub	rdx, rcx
+    1b84:      	test	rdx, rdx
+    1b87:      	jle	0x1b96 <main+0x316>
+    1b89:      	add	rcx, r15
+    1b8c:      	xor	esi, esi
+    1b8e:      	mov	rdi, rcx
+    1b91:      	call	0x10b0 <memset@plt>
+    1b96:      	mov	rdi, r12
+    1b99:      	mov	rsi, r15
+    1b9c:      	call	0x74b0 <cw_arg>
+    1ba1:      	mov	rsi, r13
+    1ba4:      	lea	r13, [rsp + 0x170]
+    1bac:      	lea	rdx, [rip + 0x8e7d]     # 0xaa30 <static_string_978d8d34847e5196>
+    1bb3:      	mov	rdi, r15
+    1bb6:      	xor	ecx, ecx
+    1bb8:      	mov	r8, r13
+    1bbb:      	call	0x3ce0 <std::collections::string::string::String::__init__[KGENParamList[::Writable & ::AnyType],*::Writable & ::AnyType,LITImmOrigin,::Origin[False, $2]](*$0,sep:::StringSpan[ImmStaticOrigin, ::Origin[False, ImmStaticOrigin]()],end:::StringSpan[ImmStaticOrigin, ::Origin[False, ImmStaticOrigin]()]),Ts.values`2x=[[typevalue<#kgen.instref<std::collections::string::string_span::StringSpan,origin._mlir_origin`={  },origin={  }>>, struct<(pointer<none>, scalar<index>)>]]>
+    1bc0:      	test	bl, bl
+    1bc2:      	je	0x1bcc <main+0x34c>
+    1bc4:      	mov	rdi, r15
+    1bc7:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    1bcc:      	mov	rax, qword ptr [rsp + 0x180]
+    1bd4:      	test	rax, rax
+    1bd7:      	js	0x1c30 <main+0x3b0>
+    1bd9:      	cmp	qword ptr [rsp + 0x178], 0x3
+    1be2:      	lea	rdi, [rip + 0x6567]     # 0x8150 <static_string_3d53a13df889cb38>
+    1be9:      	jne	0x1c76 <main+0x3f6>
+    1bef:      	mov	r13, qword ptr [rsp + 0x170]
+    1bf7:      	cmp	r13, rdi
+    1bfa:      	jne	0x1c56 <main+0x3d6>
+    1bfc:      	mov	bl, 0x1
+    1bfe:      	test	rax, r14
+    1c01:      	jne	0x1c7d <main+0x3fd>
+    1c03:      	jmp	0x1c95 <main+0x415>
+    1c08:      	nop	dword ptr [rax + rax]
+    1c10:      	xor	ecx, ecx
+    1c12:      	mov	r15d, 0x1
+    1c18:      	xor	ebx, ebx
+    1c1a:      	mov	rdx, r13
+    1c1d:      	sub	rdx, rcx
+    1c20:      	test	rdx, rdx
+    1c23:      	jg	0x1b89 <main+0x309>
+    1c29:      	jmp	0x1b96 <main+0x316>
+    1c2e:      	nop
+    1c30:      	movabs	rcx, 0x1f00000000000000
+    1c3a:      	mov	rdx, rax
+    1c3d:      	movabs	rsi, 0x300000000000000
+    1c47:      	lea	rdi, [rip + 0x6502]     # 0x8150 <static_string_3d53a13df889cb38>
+    1c4e:      	and	rdx, rcx
+    1c51:      	cmp	rdx, rsi
+    1c54:      	jne	0x1c76 <main+0x3f6>
+    1c56:      	xor	edx, edx
+    1c58:      	nop	dword ptr [rax + rax]
+    1c60:      	cmp	rdx, 0x3
+    1c64:      	je	0x1bfc <main+0x37c>
+    1c66:      	movzx	esi, byte ptr [r13 + rdx]
+    1c6c:      	cmp	sil, byte ptr [rdx + rdi]
+    1c70:      	lea	rdx, [rdx + 0x1]
+    1c74:      	je	0x1c60 <main+0x3e0>
+    1c76:      	xor	ebx, ebx
+    1c78:      	test	rax, r14
+    1c7b:      	je	0x1c95 <main+0x415>
+    1c7d:      	mov	rdi, qword ptr [rsp + 0x170]
+    1c85:      	lock
+    1c86:      	dec	qword ptr [rdi - 0x8]
+    1c8a:      	jne	0x1c95 <main+0x415>
+    1c8c:      	add	rdi, -0x8
+    1c90:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    1c95:      	test	bl, bl
+    1c97:      	je	0x1d50 <main+0x4d0>
+    1c9d:      	mov	rdi, rbp
+    1ca0:      	call	0x7490 <cw_arg_len>
+    1ca5:      	mov	r15, rax
+    1ca8:      	mov	r12, rax
+    1cab:      	test	rax, rax
+    1cae:      	jle	0x1e9b <main+0x61b>
+    1cb4:      	mov	edi, 0x1
+    1cb9:      	xor	esi, esi
+    1cbb:      	xor	edx, edx
+    1cbd:      	mov	rcx, r12
+    1cc0:      	call	0x3b50 <std::collections::list::List::_realloc(::List[$0],::SIMD[DType.int, 1]){conforms_to($0, ::AnyType & ::Movable)},T=[typevalue<#kgen.instref<std::simd::SIMD,dtype=ui8,length=1>>, scalar<ui8>]>
+    1cc5:      	test	rdx, rdx
+    1cc8:      	mov	r13, rax
+    1ccb:      	setg	bl
+    1cce:      	sub	r15, rcx
+    1cd1:      	test	r15, r15
+    1cd4:      	jle	0x1ce6 <main+0x466>
+    1cd6:      	add	rcx, r13
+    1cd9:      	xor	esi, esi
+    1cdb:      	mov	rdx, r15
+    1cde:      	mov	rdi, rcx
+    1ce1:      	call	0x10b0 <memset@plt>
+    1ce6:      	mov	rdi, rbp
+    1ce9:      	mov	rsi, r13
+    1cec:      	call	0x74b0 <cw_arg>
+    1cf1:      	lea	rdx, [rip + 0x8d38]     # 0xaa30 <static_string_978d8d34847e5196>
+    1cf8:      	lea	r8, [rsp + 0x108]
+    1d00:      	mov	rdi, r13
+    1d03:      	mov	rsi, r12
+    1d06:      	xor	ecx, ecx
+    1d08:      	call	0x3ce0 <std::collections::string::string::String::__init__[KGENParamList[::Writable & ::AnyType],*::Writable & ::AnyType,LITImmOrigin,::Origin[False, $2]](*$0,sep:::StringSpan[ImmStaticOrigin, ::Origin[False, ImmStaticOrigin]()],end:::StringSpan[ImmStaticOrigin, ::Origin[False, ImmStaticOrigin]()]),Ts.values`2x=[[typevalue<#kgen.instref<std::collections::string::string_span::StringSpan,origin._mlir_origin`={  },origin={  }>>, struct<(pointer<none>, scalar<index>)>]]>
+    1d0d:      	test	bl, bl
+    1d0f:      	je	0x1d19 <main+0x499>
+    1d11:      	mov	rdi, r13
+    1d14:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    1d19:      	mov	rax, qword ptr [rsp + 0x118]
+    1d21:      	test	rax, rax
+    1d24:      	js	0x1e20 <main+0x5a0>
+    1d2a:      	mov	rsi, qword ptr [rsp + 0x108]
+    1d32:      	mov	rdx, qword ptr [rsp + 0x110]
+    1d3a:      	lea	r13, [rsp + 0x170]
+    1d42:      	test	rdx, rdx
+    1d45:      	jg	0x1e43 <main+0x5c3>
+    1d4b:      	jmp	0x2800 <main+0xf80>
+    1d50:      	mov	rdi, r12
+    1d53:      	call	0x7490 <cw_arg_len>
+    1d58:      	mov	r13, rax
+    1d5b:      	mov	rbx, rax
+    1d5e:      	test	rax, rax
+    1d61:      	jle	0x1eb6 <main+0x636>
+    1d67:      	mov	edi, 0x1
+    1d6c:      	xor	esi, esi
+    1d6e:      	xor	edx, edx
+    1d70:      	mov	rcx, rbx
+    1d73:      	call	0x3b50 <std::collections::list::List::_realloc(::List[$0],::SIMD[DType.int, 1]){conforms_to($0, ::AnyType & ::Movable)},T=[typevalue<#kgen.instref<std::simd::SIMD,dtype=ui8,length=1>>, scalar<ui8>]>
+    1d78:      	test	rdx, rdx
+    1d7b:      	mov	r15, rax
+    1d7e:      	setg	r14b
+    1d82:      	sub	r13, rcx
+    1d85:      	test	r13, r13
+    1d88:      	jle	0x1d9a <main+0x51a>
+    1d8a:      	add	rcx, r15
+    1d8d:      	xor	esi, esi
+    1d8f:      	mov	rdx, r13
+    1d92:      	mov	rdi, rcx
+    1d95:      	call	0x10b0 <memset@plt>
+    1d9a:      	mov	rdi, r12
+    1d9d:      	mov	rsi, r15
+    1da0:      	call	0x74b0 <cw_arg>
+    1da5:      	mov	rsi, rbx
+    1da8:      	lea	rbx, [rsp + 0x170]
+    1db0:      	lea	rdx, [rip + 0x8c79]     # 0xaa30 <static_string_978d8d34847e5196>
+    1db7:      	mov	rdi, r15
+    1dba:      	xor	ecx, ecx
+    1dbc:      	mov	r8, rbx
+    1dbf:      	call	0x3ce0 <std::collections::string::string::String::__init__[KGENParamList[::Writable & ::AnyType],*::Writable & ::AnyType,LITImmOrigin,::Origin[False, $2]](*$0,sep:::StringSpan[ImmStaticOrigin, ::Origin[False, ImmStaticOrigin]()],end:::StringSpan[ImmStaticOrigin, ::Origin[False, ImmStaticOrigin]()]),Ts.values`2x=[[typevalue<#kgen.instref<std::collections::string::string_span::StringSpan,origin._mlir_origin`={  },origin={  }>>, struct<(pointer<none>, scalar<index>)>]]>
+    1dc4:      	test	r14b, r14b
+    1dc7:      	je	0x1dd1 <main+0x551>
+    1dc9:      	mov	rdi, r15
+    1dcc:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    1dd1:      	mov	rax, qword ptr [rsp + 0x180]
+    1dd9:      	movabs	r14, 0x4000000000000000
+    1de3:      	test	rax, rax
+    1de6:      	js	0x1ed2 <main+0x652>
+    1dec:      	cmp	qword ptr [rsp + 0x178], 0x4
+    1df5:      	lea	rdi, [rip + 0x6344]     # 0x8140 <static_string_c8c46aed4ffded66>
+    1dfc:      	jne	0x1f18 <main+0x698>
+    1e02:      	mov	rcx, qword ptr [rsp + 0x170]
+    1e0a:      	mov	rbx, rbp
+    1e0d:      	cmp	rcx, rdi
+    1e10:      	jne	0x1efb <main+0x67b>
+    1e16:      	jmp	0x1f20 <main+0x6a0>
+    1e1b:      	nop	dword ptr [rax + rax]
+    1e20:      	mov	ecx, 0x538
+    1e25:      	lea	rsi, [rsp + 0x108]
+    1e2d:      	bextr	rdx, rax, rcx
+    1e32:      	lea	r13, [rsp + 0x170]
+    1e3a:      	test	rdx, rdx
+    1e3d:      	jle	0x2800 <main+0xf80>
+    1e43:      	mov	rbx, rsi
+    1e46:      	xor	eax, eax
+    1e48:      	nop	dword ptr [rax + rax]
+    1e50:      	movzx	r15d, byte ptr [rbx]
+    1e54:      	cmp	r15b, 0x20
+    1e58:      	lea	edi, [r15 - 0x9]
+    1e5c:      	lea	r8d, [r15 - 0x1c]
+    1e60:      	sete	cl
+    1e63:      	cmp	dil, 0x5
+    1e67:      	setb	dil
+    1e6b:      	cmp	r8b, 0x3
+    1e6f:      	setb	r8b
+    1e73:      	test	r15b, r15b
+    1e76:      	js	0x1f4a <main+0x6ca>
+    1e7c:      	or	dil, r8b
+    1e7f:      	or	dil, cl
+    1e82:      	je	0x1f4a <main+0x6ca>
+    1e88:      	dec	rax
+    1e8b:      	inc	rbx
+    1e8e:      	mov	rcx, rdx
+    1e91:      	add	rcx, rax
+    1e94:      	jne	0x1e50 <main+0x5d0>
+    1e96:      	jmp	0x2800 <main+0xf80>
+    1e9b:      	mov	r13d, 0x1
+    1ea1:      	xor	ecx, ecx
+    1ea3:      	xor	ebx, ebx
+    1ea5:      	sub	r15, rcx
+    1ea8:      	test	r15, r15
+    1eab:      	jg	0x1cd6 <main+0x456>
+    1eb1:      	jmp	0x1ce6 <main+0x466>
+    1eb6:      	mov	r15d, 0x1
+    1ebc:      	xor	ecx, ecx
+    1ebe:      	xor	r14d, r14d
+    1ec1:      	sub	r13, rcx
+    1ec4:      	test	r13, r13
+    1ec7:      	jg	0x1d8a <main+0x50a>
+    1ecd:      	jmp	0x1d9a <main+0x51a>
+    1ed2:      	movabs	rcx, 0x1f00000000000000
+    1edc:      	mov	rdx, rax
+    1edf:      	movabs	rsi, 0x400000000000000
+    1ee9:      	lea	rdi, [rip + 0x6250]     # 0x8140 <static_string_c8c46aed4ffded66>
+    1ef0:      	and	rdx, rcx
+    1ef3:      	mov	rcx, rbx
+    1ef6:      	cmp	rdx, rsi
+    1ef9:      	jne	0x1f18 <main+0x698>
+    1efb:      	xor	edx, edx
+    1efd:      	nop	dword ptr [rax]
+    1f00:      	cmp	rdx, 0x4
+    1f04:      	je	0x1ff9 <main+0x779>
+    1f0a:      	movzx	esi, byte ptr [rcx + rdx]
+    1f0e:      	cmp	sil, byte ptr [rdx + rdi]
+    1f12:      	lea	rdx, [rdx + 0x1]
+    1f16:      	je	0x1f00 <main+0x680>
+    1f18:      	mov	rbx, qword ptr [rsp + 0xb0]
+    1f20:      	test	rax, r14
+    1f23:      	je	0x1b30 <main+0x2b0>
+    1f29:      	mov	rdi, qword ptr [rsp + 0x170]
+    1f31:      	lock
+    1f32:      	dec	qword ptr [rdi - 0x8]
+    1f36:      	jne	0x1b30 <main+0x2b0>
+    1f3c:      	add	rdi, -0x8
+    1f40:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    1f45:      	jmp	0x1b30 <main+0x2b0>
+    1f4a:      	cmp	r15b, 0x2b
+    1f4e:      	movabs	r8, 0x7fffffffffffffff
+    1f58:      	sete	cl
+    1f5b:      	cmp	r15b, 0x2d
+    1f5f:      	lea	r9, [r8 + 0x1]
+    1f63:      	sete	dil
+    1f67:      	cmove	r8, r9
+    1f6b:      	or	dil, cl
+    1f6e:      	mov	qword ptr [rsp + 0x80], r8
+    1f76:      	movzx	edi, dil
+    1f7a:      	mov	r12, rdi
+    1f7d:      	sub	r12, rax
+    1f80:      	cmp	r12, rdx
+    1f83:      	jge	0x2800 <main+0xf80>
+    1f89:      	mov	rcx, rdi
+    1f8c:      	sub	rcx, rax
+    1f8f:      	mov	qword ptr [rsp + 0x78], r9
+    1f94:      	mov	qword ptr [rsp + 0xa8], rdx
+    1f9c:      	mov	qword ptr [rsp + 0xc0], rsi
+    1fa4:      	inc	rcx
+    1fa7:      	cmp	rcx, rdx
+    1faa:      	jge	0x24a1 <main+0xc21>
+    1fb0:      	movzx	ecx, byte ptr [rbx + rdi + 0x1]
+    1fb5:      	mov	qword ptr [rsp + 0xd0], rdi
+    1fbd:      	test	cl, cl
+    1fbf:      	js	0x200a <main+0x78a>
+    1fc1:      	movabs	rax, -0x7f00000000000000
+    1fcb:      	lea	rdi, [rsp + 0x50]
+    1fd0:      	vpxor	xmm0, xmm0, xmm0
+    1fd4:      	vmovdqa	xmmword ptr [rsp + 0x50], xmm0
+    1fda:      	xor	esi, esi
+    1fdc:      	mov	r13d, ecx
+    1fdf:      	mov	qword ptr [rsp + 0x60], rax
+    1fe4:      	call	0x4240 <std::collections::string::string::String::unsafe_ptr_mut(::String,::SIMD[DType.int, 1]$)>
+    1fe9:      	mov	byte ptr [rax], r13b
+    1fec:      	lea	r13, [rsp + 0x170]
+    1ff4:      	jmp	0x2476 <main+0xbf6>
+    1ff9:      	mov	rbx, rbp
+    1ffc:      	test	rax, r14
+    1fff:      	jne	0x1f29 <main+0x6a9>
+    2005:      	jmp	0x1b30 <main+0x2b0>
+    200a:      	movzx	eax, cl
+    200d:      	mov	byte ptr [rsp + 0x98], cl
+    2014:      	movabs	rcx, 0x7fffffffffffffff
+    201e:      	mov	rdi, r13
+    2021:      	xor	esi, esi
+    2023:      	vpbroadcastd	xmm0, eax
+    2029:      	vpcmpnltud	k0, xmm0, xmmword ptr [rip + 0x5ffc] # 0x8030 <_IO_stdin_used+0x30>
+    2034:      	vpxor	xmm0, xmm0, xmm0
+    2038:      	vmovdqa64	xmmword ptr [rsp + 0x170], xmm0
+    2040:      	kmovb	eax, k0
+    2044:      	popcnt	r14d, eax
+    2049:      	mov	rax, r14
+    204c:      	shl	rax, 0x38
+    2050:      	lea	rax, [rcx + rax + 0x1]
+    2055:      	mov	qword ptr [rsp + 0xd8], rax
+    205d:      	mov	qword ptr [rsp + 0x180], rax
+    2065:      	call	0x4240 <std::collections::string::string::String::unsafe_ptr_mut(::String,::SIMD[DType.int, 1]$)>
+    206a:      	movzx	ecx, byte ptr [rsp + 0x98]
+    2072:      	mov	qword ptr [rsp + 0x70], r14
+    2077:      	and	cl, -0x41
+    207a:      	mov	byte ptr [rsp + 0xf], cl
+    207e:      	movzx	ecx, byte ptr [rsp + 0x98]
+    2086:      	mov	edx, ecx
+    2088:      	shr	dl, 0x6
+    208b:      	mov	qword ptr [rsp + 0xc8], rdx
+    2093:      	add	edx, -0x80
+    2096:      	mov	dword ptr [rsp + 0x2c], edx
+    209a:      	cmp	r14b, 0x1
+    209e:      	jne	0x227e <main+0x9fe>
+    20a4:      	mov	byte ptr [rax], cl
+    20a6:      	mov	rcx, qword ptr [rsp + 0x78]
+    20ab:      	mov	r13, qword ptr [rsp + 0x178]
+    20b3:      	mov	r14, qword ptr [rsp + 0x180]
+    20bb:      	movabs	rax, 0x4000000000000000
+    20c5:      	test	r14, rax
+    20c8:      	je	0x20e7 <main+0x867>
+    20ca:      	mov	rdi, qword ptr [rsp + 0x170]
+    20d2:      	lock
+    20d3:      	dec	qword ptr [rdi - 0x8]
+    20d7:      	jne	0x20e7 <main+0x867>
+    20d9:      	add	rdi, -0x8
+    20dd:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    20e2:      	mov	rcx, qword ptr [rsp + 0x78]
+    20e7:      	mov	eax, 0x538
+    20ec:      	bextr	rax, r14, rax
+    20f1:      	test	r14, r14
+    20f4:      	cmovs	r13, rax
+    20f8:      	cmp	r13, 0x17
+    20fc:      	jg	0x219b <main+0x91b>
+    2102:      	mov	rax, qword ptr [rsp + 0xd8]
+    210a:      	lea	r13, [rsp + 0x170]
+    2112:      	vpxor	xmm0, xmm0, xmm0
+    2116:      	vmovdqa	xmmword ptr [rsp + 0x50], xmm0
+    211c:      	vmovdqa64	xmmword ptr [rsp + 0x170], xmm0
+    2124:      	mov	qword ptr [rsp + 0x60], rcx
+    2129:      	xor	esi, esi
+    212b:      	mov	rdi, r13
+    212e:      	mov	qword ptr [rsp + 0x180], rax
+    2136:      	call	0x4240 <std::collections::string::string::String::unsafe_ptr_mut(::String,::SIMD[DType.int, 1]$)>
+    213b:      	mov	rcx, qword ptr [rsp + 0x70]
+    2140:      	cmp	cl, 0x1
+    2143:      	jne	0x229f <main+0xa1f>
+    2149:      	movzx	ecx, byte ptr [rsp + 0x98]
+    2151:      	movabs	r14, 0x4000000000000000
+    215b:      	mov	byte ptr [rax], cl
+    215d:      	mov	rax, qword ptr [rsp + 0x180]
+    2165:      	test	rax, rax
+    2168:      	js	0x238a <main+0xb0a>
+    216e:      	mov	rsi, qword ptr [rsp + 0x170]
+    2176:      	mov	rdx, qword ptr [rsp + 0x178]
+    217e:      	lea	rdi, [rsp + 0x50]
+    2183:      	call	0x3f70 <std::collections::string::string::String::_iadd[LITImmOrigin,::Origin[False, $0]](::String,::Span[False, $0, ::SIMD[DType.uint8, 1], $1, AddressSpace.GENERIC])>
+    2188:      	test	qword ptr [rsp + 0x180], r14
+    2190:      	jne	0x23af <main+0xb2f>
+    2196:      	jmp	0x2476 <main+0xbf6>
+    219b:      	add	r13, 0x7
+    219f:      	mov	rsi, r13
+    21a2:      	and	rsi, -0x8
+    21a6:      	add	rsi, 0x8
+    21aa:      	js	0x30a3 <main+0x1823>
+    21b0:      	mov	edi, 0x1
+    21b5:      	call	0x7170 <KGEN_CompilerRT_AlignedAlloc>
+    21ba:      	movabs	r14, 0x4000000000000000
+    21c4:      	test	rax, rax
+    21c7:      	je	0x357d <main+0x1cfd>
+    21cd:      	mov	rcx, qword ptr [rsp + 0xd8]
+    21d5:      	sar	r13, 0x3
+    21d9:      	mov	qword ptr [rax], 0x1
+    21e0:      	add	rax, 0x8
+    21e4:      	lea	rdx, [rsp + 0x50]
+    21e9:      	lea	rdi, [rsp + 0x30]
+    21ee:      	mov	qword ptr [rsp + 0x1170], 0x0
+    21fa:      	vpxor	xmm0, xmm0, xmm0
+    21fe:      	vmovdqa	xmmword ptr [rsp + 0x30], xmm0
+    2204:      	xor	esi, esi
+    2206:      	or	r13, r14
+    2209:      	mov	qword ptr [rsp + 0x50], rax
+    220e:      	mov	qword ptr [rsp + 0x58], 0x0
+    2217:      	mov	qword ptr [rsp + 0x1178], rdx
+    221f:      	mov	qword ptr [rsp + 0x60], r13
+    2224:      	mov	qword ptr [rsp + 0x40], rcx
+    2229:      	call	0x4240 <std::collections::string::string::String::unsafe_ptr_mut(::String,::SIMD[DType.int, 1]$)>
+    222e:      	mov	rcx, qword ptr [rsp + 0x70]
+    2233:      	cmp	cl, 0x1
+    2236:      	jne	0x22df <main+0xa5f>
+    223c:      	movzx	ecx, byte ptr [rsp + 0x98]
+    2244:      	mov	byte ptr [rax], cl
+    2246:      	mov	rax, qword ptr [rsp + 0x40]
+    224b:      	lea	r13, [rsp + 0x170]
+    2253:      	test	rax, rax
+    2256:      	js	0x2404 <main+0xb84>
+    225c:      	mov	rsi, qword ptr [rsp + 0x30]
+    2261:      	mov	rdx, qword ptr [rsp + 0x38]
+    2266:      	mov	rdi, r13
+    2269:      	call	0x4590 <std::format::_utils::_FlushingWriteBuffer::write_string[LITImmOrigin,::Origin[False, $4]](::_FlushingWriteBuffer[$0, $1, $2, $3],::StringSpan[$4, $5]),W=[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],capacity_bytes=4096>
+    226e:      	test	qword ptr [rsp + 0x40], r14
+    2273:      	jne	0x2422 <main+0xba2>
+    2279:      	jmp	0x2437 <main+0xbb7>
+    227e:      	cmp	dword ptr [rsp + 0x70], 0x2
+    2283:      	jne	0x22c1 <main+0xa41>
+    2285:      	mov	rcx, qword ptr [rsp + 0xc8]
+    228d:      	movzx	edx, byte ptr [rsp + 0xf]
+    2292:      	add	ecx, -0x40
+    2295:      	mov	byte ptr [rax], cl
+    2297:      	mov	byte ptr [rax + 0x1], dl
+    229a:      	jmp	0x20a6 <main+0x826>
+    229f:      	movzx	ecx, cl
+    22a2:      	cmp	ecx, 0x2
+    22a5:      	jne	0x2301 <main+0xa81>
+    22a7:      	mov	rcx, qword ptr [rsp + 0xc8]
+    22af:      	movzx	edx, byte ptr [rsp + 0xf]
+    22b4:      	or	cl, -0x40
+    22b7:      	mov	byte ptr [rax], cl
+    22b9:      	mov	byte ptr [rax + 0x1], dl
+    22bc:      	jmp	0x2367 <main+0xae7>
+    22c1:      	cmp	dword ptr [rsp + 0x70], 0x3
+    22c6:      	jne	0x231a <main+0xa9a>
+    22c8:      	mov	ecx, dword ptr [rsp + 0x2c]
+    22cc:      	movzx	edx, byte ptr [rsp + 0xf]
+    22d1:      	mov	byte ptr [rax], -0x20
+    22d4:      	mov	byte ptr [rax + 0x1], cl
+    22d7:      	mov	byte ptr [rax + 0x2], dl
+    22da:      	jmp	0x20a6 <main+0x826>
+    22df:      	movzx	ecx, cl
+    22e2:      	cmp	ecx, 0x2
+    22e5:      	jne	0x2333 <main+0xab3>
+    22e7:      	mov	rcx, qword ptr [rsp + 0xc8]
+    22ef:      	movzx	edx, byte ptr [rsp + 0xf]
+    22f4:      	or	cl, -0x40
+    22f7:      	mov	byte ptr [rax], cl
+    22f9:      	mov	byte ptr [rax + 0x1], dl
+    22fc:      	jmp	0x23e4 <main+0xb64>
+    2301:      	cmp	ecx, 0x3
+    2304:      	jne	0x2353 <main+0xad3>
+    2306:      	mov	ecx, dword ptr [rsp + 0x2c]
+    230a:      	movzx	edx, byte ptr [rsp + 0xf]
+    230f:      	mov	byte ptr [rax], -0x20
+    2312:      	mov	byte ptr [rax + 0x1], cl
+    2315:      	mov	byte ptr [rax + 0x2], dl
+    2318:      	jmp	0x2367 <main+0xae7>
+    231a:      	mov	ecx, dword ptr [rsp + 0x2c]
+    231e:      	movzx	edx, byte ptr [rsp + 0xf]
+    2323:      	mov	word ptr [rax], 0x80f0
+    2328:      	mov	byte ptr [rax + 0x2], cl
+    232b:      	mov	byte ptr [rax + 0x3], dl
+    232e:      	jmp	0x20a6 <main+0x826>
+    2333:      	cmp	ecx, 0x3
+    2336:      	jne	0x23d0 <main+0xb50>
+    233c:      	mov	ecx, dword ptr [rsp + 0x2c]
+    2340:      	movzx	edx, byte ptr [rsp + 0xf]
+    2345:      	mov	byte ptr [rax], -0x20
+    2348:      	mov	byte ptr [rax + 0x1], cl
+    234b:      	mov	byte ptr [rax + 0x2], dl
+    234e:      	jmp	0x23e4 <main+0xb64>
+    2353:      	mov	ecx, dword ptr [rsp + 0x2c]
+    2357:      	movzx	edx, byte ptr [rsp + 0xf]
+    235c:      	mov	word ptr [rax], 0x80f0
+    2361:      	mov	byte ptr [rax + 0x2], cl
+    2364:      	mov	byte ptr [rax + 0x3], dl
+    2367:      	movabs	r14, 0x4000000000000000
+    2371:      	lea	r13, [rsp + 0x170]
+    2379:      	mov	rax, qword ptr [rsp + 0x180]
+    2381:      	test	rax, rax
+    2384:      	jns	0x216e <main+0x8ee>
+    238a:      	mov	ecx, 0x538
+    238f:      	mov	rsi, r13
+    2392:      	bextr	rdx, rax, rcx
+    2397:      	lea	rdi, [rsp + 0x50]
+    239c:      	call	0x3f70 <std::collections::string::string::String::_iadd[LITImmOrigin,::Origin[False, $0]](::String,::Span[False, $0, ::SIMD[DType.uint8, 1], $1, AddressSpace.GENERIC])>
+    23a1:      	test	qword ptr [rsp + 0x180], r14
+    23a9:      	je	0x2476 <main+0xbf6>
+    23af:      	mov	rdi, qword ptr [rsp + 0x170]
+    23b7:      	lock
+    23b8:      	dec	qword ptr [rdi - 0x8]
+    23bc:      	jne	0x2476 <main+0xbf6>
+    23c2:      	add	rdi, -0x8
+    23c6:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    23cb:      	jmp	0x2476 <main+0xbf6>
+    23d0:      	mov	ecx, dword ptr [rsp + 0x2c]
+    23d4:      	movzx	edx, byte ptr [rsp + 0xf]
+    23d9:      	mov	word ptr [rax], 0x80f0
+    23de:      	mov	byte ptr [rax + 0x2], cl
+    23e1:      	mov	byte ptr [rax + 0x3], dl
+    23e4:      	movabs	r14, 0x4000000000000000
+    23ee:      	mov	rax, qword ptr [rsp + 0x40]
+    23f3:      	lea	r13, [rsp + 0x170]
+    23fb:      	test	rax, rax
+    23fe:      	jns	0x225c <main+0x9dc>
+    2404:      	mov	ecx, 0x538
+    2409:      	lea	rsi, [rsp + 0x30]
+    240e:      	bextr	rdx, rax, rcx
+    2413:      	mov	rdi, r13
+    2416:      	call	0x4590 <std::format::_utils::_FlushingWriteBuffer::write_string[LITImmOrigin,::Origin[False, $4]](::_FlushingWriteBuffer[$0, $1, $2, $3],::StringSpan[$4, $5]),W=[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],capacity_bytes=4096>
+    241b:      	test	qword ptr [rsp + 0x40], r14
+    2420:      	je	0x2437 <main+0xbb7>
+    2422:      	mov	rdi, qword ptr [rsp + 0x30]
+    2427:      	lock
+    2428:      	dec	qword ptr [rdi - 0x8]
+    242c:      	jne	0x2437 <main+0xbb7>
+    242e:      	add	rdi, -0x8
+    2432:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    2437:      	mov	rdx, qword ptr [rsp + 0x1170]
+    243f:      	cmp	rdx, 0x1001
+    2446:      	jl	0x2466 <main+0xbe6>
+    2448:      	mov	rdi, qword ptr [rsp + 0x1178]
+    2450:      	mov	rsi, r13
+    2453:      	call	0x3f70 <std::collections::string::string::String::_iadd[LITImmOrigin,::Origin[False, $0]](::String,::Span[False, $0, ::SIMD[DType.uint8, 1], $1, AddressSpace.GENERIC])>
+    2458:      	xor	edx, edx
+    245a:      	mov	qword ptr [rsp + 0x1170], 0x0
+    2466:      	mov	rdi, qword ptr [rsp + 0x1178]
+    246e:      	mov	rsi, r13
+    2471:      	call	0x3f70 <std::collections::string::string::String::_iadd[LITImmOrigin,::Origin[False, $0]](::String,::Span[False, $0, ::SIMD[DType.uint8, 1], $1, AddressSpace.GENERIC])>
+    2476:      	mov	rax, qword ptr [rsp + 0xd0]
+    247e:      	mov	rcx, qword ptr [rsp + 0x60]
+    2483:      	cmp	byte ptr [rbx + rax], 0x30
+    2487:      	test	rcx, r14
+    248a:      	je	0x24a1 <main+0xc21>
+    248c:      	mov	rdi, qword ptr [rsp + 0x50]
+    2491:      	lock
+    2492:      	dec	qword ptr [rdi - 0x8]
+    2496:      	jne	0x24a1 <main+0xc21>
+    2498:      	add	rdi, -0x8
+    249c:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    24a1:      	mov	edi, 0x9
+    24a6:      	xor	esi, esi
+    24a8:      	call	0x62b0 <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::format::_utils::_TotalWritableBytes>>, struct<(scalar<index>) memoryOnly>]>
+    24ad:      	cmp	rax, 0x17
+    24b1:      	jg	0x24db <main+0xc5b>
+    24b3:      	mov	rax, qword ptr [rsp + 0x78]
+    24b8:      	mov	edi, 0x9
+    24bd:      	lea	rsi, [rsp + 0x30]
+    24c2:      	vpxor	xmm0, xmm0, xmm0
+    24c6:      	vmovdqa	xmmword ptr [rsp + 0x30], xmm0
+    24cc:      	mov	qword ptr [rsp + 0x40], rax
+    24d1:      	call	0x59c0 <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>]>
+    24d6:      	jmp	0x25a2 <main+0xd22>
+    24db:      	mov	rbx, rax
+    24de:      	add	rbx, 0x7
+    24e2:      	mov	rsi, rbx
+    24e5:      	and	rsi, -0x8
+    24e9:      	add	rsi, 0x8
+    24ed:      	js	0x30a3 <main+0x1823>
+    24f3:      	mov	edi, 0x1
+    24f8:      	call	0x7170 <KGEN_CompilerRT_AlignedAlloc>
+    24fd:      	test	rax, rax
+    2500:      	je	0x357d <main+0x1cfd>
+    2506:      	sar	rbx, 0x3
+    250a:      	mov	qword ptr [rax], 0x1
+    2511:      	add	rax, 0x8
+    2515:      	mov	edi, 0x9
+    251a:      	mov	rsi, r13
+    251d:      	mov	qword ptr [rsp + 0x1170], 0x0
+    2529:      	mov	qword ptr [rsp + 0x30], rax
+    252e:      	lea	rax, [rsp + 0x30]
+    2533:      	or	rbx, r14
+    2536:      	mov	qword ptr [rsp + 0x38], 0x0
+    253f:      	mov	qword ptr [rsp + 0x40], rbx
+    2544:      	mov	qword ptr [rsp + 0x1178], rax
+    254c:      	call	0x5e80 <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::format::_utils::_FlushingWriteBuffer,origin._mlir_origin`={  },origin={  },W=[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],capacity_bytes=4096>>, struct<(struct<(array<4096, scalar<ui8>>) memoryOnly>, scalar<index>, pointer<none>) memoryOnly>]>
+    2551:      	mov	rdx, qword ptr [rsp + 0x1170]
+    2559:      	cmp	rdx, 0x1001
+    2560:      	jl	0x258d <main+0xd0d>
+    2562:      	mov	rdi, qword ptr [rsp + 0x1178]
+    256a:      	lea	rbx, [rsp + 0x170]
+    2572:      	mov	rsi, rbx
+    2575:      	call	0x3f70 <std::collections::string::string::String::_iadd[LITImmOrigin,::Origin[False, $0]](::String,::Span[False, $0, ::SIMD[DType.uint8, 1], $1, AddressSpace.GENERIC])>
+    257a:      	mov	rsi, rbx
+    257d:      	xor	edx, edx
+    257f:      	mov	qword ptr [rsp + 0x1170], 0x0
+    258b:      	jmp	0x2595 <main+0xd15>
+    258d:      	lea	rsi, [rsp + 0x170]
+    2595:      	mov	rdi, qword ptr [rsp + 0x1178]
+    259d:      	call	0x3f70 <std::collections::string::string::String::_iadd[LITImmOrigin,::Origin[False, $0]](::String,::Span[False, $0, ::SIMD[DType.uint8, 1], $1, AddressSpace.GENERIC])>
+    25a2:      	mov	rdi, qword ptr [rsp + 0x30]
+    25a7:      	mov	rax, qword ptr [rsp + 0x40]
+    25ac:      	mov	rdx, qword ptr [rsp + 0xa8]
+    25b4:      	mov	rsi, qword ptr [rsp + 0xc0]
+    25bc:      	test	rax, rax
+    25bf:      	js	0x25cb <main+0xd4b>
+    25c1:      	mov	rcx, qword ptr [rsp + 0x38]
+    25c6:      	mov	r8, rdi
+    25c9:      	jmp	0x25da <main+0xd5a>
+    25cb:      	mov	ecx, 0x538
+    25d0:      	lea	r8, [rsp + 0x30]
+    25d5:      	bextr	rcx, rax, rcx
+    25da:      	test	rcx, rcx
+    25dd:      	je	0x35cf <main+0x1d4f>
+    25e3:      	movsx	ebx, byte ptr [r8]
+    25e7:      	test	ebx, ebx
+    25e9:      	jns	0x264d <main+0xdcd>
+    25eb:      	mov	r10d, ebx
+    25ee:      	shl	ebx, 0x18
+    25f1:      	mov	r11b, 0x7f
+    25f4:      	not	ebx
+    25f6:      	lzcnt	ecx, ebx
+    25fa:      	lea	r9d, [rcx + rcx]
+    25fe:      	shr	r11b, cl
+    2601:      	lea	r9d, [r9 + 2*r9]
+    2605:      	and	r11b, r10b
+    2608:      	movzx	r10d, r11b
+    260c:      	add	r9b, -0x6
+    2610:      	shlx	rbx, r10, r9
+    2615:      	cmp	cl, 0x1
+    2618:      	je	0x264d <main+0xdcd>
+    261a:      	movzx	r9d, r9b
+    261e:      	mov	r10d, 0x1
+    2624:      	add	r9, -0x6
+    2628:      	nop	dword ptr [rax + rax]
+    2630:      	movzx	r11d, byte ptr [r8 + r10]
+    2635:      	inc	r10
+    2638:      	and	r11d, 0x3f
+    263c:      	shlx	r11, r11, r9
+    2641:      	add	r9, -0x6
+    2645:      	or	rbx, r11
+    2648:      	cmp	rcx, r10
+    264b:      	jne	0x2630 <main+0xdb0>
+    264d:      	test	rax, r14
+    2650:      	je	0x2672 <main+0xdf2>
+    2652:      	lock
+    2653:      	dec	qword ptr [rdi - 0x8]
+    2657:      	jne	0x2672 <main+0xdf2>
+    2659:      	add	rdi, -0x8
+    265d:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    2662:      	mov	rsi, qword ptr [rsp + 0xc0]
+    266a:      	mov	rdx, qword ptr [rsp + 0xa8]
+    2672:      	mov	rcx, rdx
+    2675:      	neg	rcx
+    2678:      	mov	dil, 0x1
+    267b:      	xor	eax, eax
+    267d:      	inc	r12
+    2680:      	mov	r9d, edi
+    2683:      	nop	word ptr cs:[rax + rax]
+    2690:      	lea	r8, [rcx + r12]
+    2694:      	cmp	r8, 0x1
+    2698:      	je	0x27ee <main+0xf6e>
+    269e:      	movzx	r8d, byte ptr [rsi + r12 - 0x1]
+    26a4:      	cmp	r8, 0x5f
+    26a8:      	jne	0x26c0 <main+0xe40>
+    26aa:      	inc	r12
+    26ad:      	test	r9b, 0x1
+    26b1:      	mov	r9b, 0x1
+    26b4:      	je	0x2690 <main+0xe10>
+    26b6:      	jmp	0x291a <main+0x109a>
+    26bb:      	nop	dword ptr [rax + rax]
+    26c0:      	cmp	r8b, 0x30
+    26c4:      	jb	0x28a0 <main+0x1020>
+    26ca:      	cmp	ebx, r8d
+    26cd:      	jb	0x28a0 <main+0x1020>
+    26d3:      	mov	rdi, qword ptr [rsp + 0x80]
+    26db:      	add	r8, -0x30
+    26df:      	sub	rdi, r8
+    26e2:      	cmp	rax, rdi
+    26e5:      	ja	0x296e <main+0x10ee>
+    26eb:      	add	r8, rax
+    26ee:      	xor	edi, edi
+    26f0:      	mov	rax, r8
+    26f3:      	cmp	r12, rdx
+    26f6:      	jge	0x267d <main+0xdfd>
+    26f8:      	movzx	eax, byte ptr [rsi + r12]
+    26fd:      	mov	edi, eax
+    26ff:      	mov	r11d, eax
+    2702:      	sub	dil, 0xb
+    2706:      	setne	r9b
+    270a:      	cmp	al, 0x20
+    270c:      	setne	r10b
+    2710:      	cmp	dil, -0x2
+    2714:      	setb	dil
+    2718:      	and	r11b, -0x2
+    271c:      	cmp	r11b, 0xc
+    2720:      	setne	r11b
+    2724:      	and	r11b, r10b
+    2727:      	and	r11b, dil
+    272a:      	lea	edi, [rax - 0x1f]
+    272d:      	cmp	dil, -0x3
+    2731:      	setb	dil
+    2735:      	and	dil, r9b
+    2738:      	and	dil, r11b
+    273b:      	test	al, al
+    273d:      	sets	al
+    2740:      	or	al, dil
+    2743:      	xor	edi, edi
+    2745:      	movzx	r9d, al
+    2749:      	lea	rax, [r9 + 8*r9 + 0x1]
+    274e:      	imul	rax, r8
+    2752:      	cmp	r9b, 0x1
+    2756:      	jne	0x267d <main+0xdfd>
+    275c:      	movabs	r9, 0xccccccccccccccd
+    2766:      	cmp	r8, r9
+    2769:      	jb	0x267d <main+0xdfd>
+    276f:      	lea	rbx, [rsp + 0x30]
+    2774:      	mov	edi, 0xa
+    2779:      	mov	rcx, rbx
+    277c:      	call	0x6560 <std::collections::string::string::_str_to_base_error[LITImmOrigin,::Origin[False, $0]](::SIMD[DType.int, 1],::StringSpan[$0, $1])>
+    2781:      	lea	rax, [rip + 0x5b38]     # 0x82c0 <static_string_e19fed3f50227db6>
+    2788:      	movabs	rcx, 0x2000000000000000
+    2792:      	lea	rdi, [rsp + 0x148]
+    279a:      	mov	qword ptr [rsp + 0x178], 0x37
+    27a6:      	mov	rsi, rbx
+    27a9:      	mov	rdx, r13
+    27ac:      	mov	qword ptr [rsp + 0x170], rax
+    27b4:      	mov	qword ptr [rsp + 0x180], rcx
+    27bc:      	call	0x36e0 <std::builtin::error::Error::__init__[KGENParamList[::Writable & ::AnyType],*::Writable & ::AnyType,LITImmOrigin,::Origin[False, $2]](*$0),Ts.values`2x=[[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>]]>
+    27c1:      	movzx	edx, byte ptr [rsp + 0x168]
+    27c9:      	mov	rax, qword ptr [rsp + 0x160]
+    27d1:      	mov	r15, qword ptr [rsp + 0x158]
+    27d9:      	mov	rbx, qword ptr [rsp + 0x148]
+    27e1:      	mov	r12, qword ptr [rsp + 0x150]
+    27e9:      	jmp	0x29e8 <main+0x1168>
+    27ee:      	or	dil, r9b
+    27f1:      	test	dil, 0x1
+    27f5:      	je	0x2953 <main+0x10d3>
+    27fb:      	nop	dword ptr [rax + rax]
+    2800:      	mov	edi, 0xa
+    2805:      	mov	rcx, r13
+    2808:      	call	0x6560 <std::collections::string::string::_str_to_base_error[LITImmOrigin,::Origin[False, $0]](::SIMD[DType.int, 1],::StringSpan[$0, $1])>
+    280d:      	vmovups	xmm0, xmmword ptr [rsp + 0x178]
+    2816:      	mov	rbx, qword ptr [rsp + 0x170]
+    281e:      	mov	rdi, -0x1
+    2825:      	vmovaps	xmmword ptr [rsp + 0x80], xmm0
+    282d:      	call	0x3630 <std::builtin::error::StackTrace::collect_if_enabled(::SIMD[DType.int, 1])>
+    2832:      	vmovdqa64	xmm0, xmmword ptr [rsp + 0x80]
+    283a:      	mov	r13b, 0x1
+    283d:      	vmovq	r12, xmm0
+    2842:      	vpextrq	r15, xmm0, 0x1
+    2848:      	mov	qword ptr [rsp + 0xe0], rbx
+    2850:      	mov	qword ptr [rsp + 0xe8], r12
+    2858:      	mov	qword ptr [rsp + 0xf0], r15
+    2860:      	mov	qword ptr [rsp + 0xf8], rax
+    2868:      	mov	byte ptr [rsp + 0x100], dl
+    286f:      	test	qword ptr [rsp + 0x118], r14
+    2877:      	je	0x2891 <main+0x1011>
+    2879:      	mov	rdi, qword ptr [rsp + 0x108]
+    2881:      	lock
+    2882:      	dec	qword ptr [rdi - 0x8]
+    2886:      	jne	0x2891 <main+0x1011>
+    2888:      	add	rdi, -0x8
+    288c:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    2891:      	test	r13b, 0x1
+    2895:      	je	0x1b38 <main+0x2b8>
+    289b:      	jmp	0x303f <main+0x17bf>
+    28a0:      	cmp	r8, 0x20
+    28a4:      	lea	r9d, [r8 - 0x9]
+    28a8:      	lea	r10d, [r8 - 0x1c]
+    28ac:      	sete	cl
+    28af:      	cmp	r9b, 0x5
+    28b3:      	setb	r9b
+    28b7:      	cmp	r10b, 0x3
+    28bb:      	setb	r10b
+    28bf:      	test	r8b, r8b
+    28c2:      	js	0x291a <main+0x109a>
+    28c4:      	or	r9b, r10b
+    28c7:      	or	r9b, cl
+    28ca:      	je	0x291a <main+0x109a>
+    28cc:      	test	dil, 0x1
+    28d0:      	jne	0x2800 <main+0xf80>
+    28d6:      	cmp	rdx, r12
+    28d9:      	mov	rcx, rdx
+    28dc:      	cmovle	rcx, r12
+    28e0:      	cmp	rcx, r12
+    28e3:      	je	0x2953 <main+0x10d3>
+    28e5:      	movzx	r10d, byte ptr [rsi + r12]
+    28ea:      	cmp	r10b, 0x20
+    28ee:      	lea	r8d, [r10 - 0xe]
+    28f2:      	lea	r9d, [r10 - 0x1f]
+    28f6:      	setne	dil
+    28fa:      	cmp	r8b, -0x5
+    28fe:      	setb	r8b
+    2902:      	cmp	r9b, -0x3
+    2906:      	setb	r9b
+    290a:      	test	r10b, r10b
+    290d:      	js	0x291a <main+0x109a>
+    290f:      	and	r8b, r9b
+    2912:      	inc	r12
+    2915:      	and	r8b, dil
+    2918:      	je	0x28e0 <main+0x1060>
+    291a:      	mov	edi, 0xa
+    291f:      	mov	rcx, r13
+    2922:      	call	0x6560 <std::collections::string::string::_str_to_base_error[LITImmOrigin,::Origin[False, $0]](::SIMD[DType.int, 1],::StringSpan[$0, $1])>
+    2927:      	mov	rbx, qword ptr [rsp + 0x170]
+    292f:      	mov	r12, qword ptr [rsp + 0x178]
+    2937:      	mov	r15, qword ptr [rsp + 0x180]
+    293f:      	mov	rdi, -0x1
+    2946:      	call	0x3630 <std::builtin::error::StackTrace::collect_if_enabled(::SIMD[DType.int, 1])>
+    294b:      	mov	r13b, 0x1
+    294e:      	jmp	0x2848 <main+0xfc8>
+    2953:      	mov	rcx, rax
+    2956:      	neg	rcx
+    2959:      	cmp	r15b, 0x2d
+    295d:      	cmovne	rcx, rax
+    2961:      	xor	r13d, r13d
+    2964:      	mov	qword ptr [rsp + 0x78], rcx
+    2969:      	jmp	0x283d <main+0xfbd>
+    296e:      	lea	rbx, [rsp + 0x30]
+    2973:      	mov	edi, 0xa
+    2978:      	mov	rcx, rbx
+    297b:      	call	0x6560 <std::collections::string::string::_str_to_base_error[LITImmOrigin,::Origin[False, $0]](::SIMD[DType.int, 1],::StringSpan[$0, $1])>
+    2980:      	lea	rax, [rip + 0x5939]     # 0x82c0 <static_string_e19fed3f50227db6>
+    2987:      	movabs	rcx, 0x2000000000000000
+    2991:      	lea	rdi, [rsp + 0x120]
+    2999:      	mov	qword ptr [rsp + 0x178], 0x37
+    29a5:      	mov	rsi, rbx
+    29a8:      	mov	rdx, r13
+    29ab:      	mov	qword ptr [rsp + 0x170], rax
+    29b3:      	mov	qword ptr [rsp + 0x180], rcx
+    29bb:      	call	0x36e0 <std::builtin::error::Error::__init__[KGENParamList[::Writable & ::AnyType],*::Writable & ::AnyType,LITImmOrigin,::Origin[False, $2]](*$0),Ts.values`2x=[[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>]]>
+    29c0:      	movzx	edx, byte ptr [rsp + 0x140]
+    29c8:      	mov	rax, qword ptr [rsp + 0x138]
+    29d0:      	mov	r15, qword ptr [rsp + 0x130]
+    29d8:      	mov	rbx, qword ptr [rsp + 0x120]
+    29e0:      	mov	r12, qword ptr [rsp + 0x128]
+    29e8:      	test	qword ptr [rsp + 0x180], r14
+    29f0:      	je	0x2a20 <main+0x11a0>
+    29f2:      	mov	rdi, qword ptr [rsp + 0x170]
+    29fa:      	lock
+    29fb:      	dec	qword ptr [rdi - 0x8]
+    29ff:      	jne	0x2a20 <main+0x11a0>
+    2a01:      	add	rdi, -0x8
+    2a05:      	mov	r14, rax
+    2a08:      	mov	r13d, edx
+    2a0b:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    2a10:      	mov	rax, r14
+    2a13:      	mov	edx, r13d
+    2a16:      	movabs	r14, 0x4000000000000000
+    2a20:      	test	qword ptr [rsp + 0x40], r14
+    2a25:      	je	0x2a52 <main+0x11d2>
+    2a27:      	mov	rdi, qword ptr [rsp + 0x30]
+    2a2c:      	lock
+    2a2d:      	dec	qword ptr [rdi - 0x8]
+    2a31:      	jne	0x2a52 <main+0x11d2>
+    2a33:      	add	rdi, -0x8
+    2a37:      	mov	r14, rax
+    2a3a:      	mov	r13d, edx
+    2a3d:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    2a42:      	mov	rax, r14
+    2a45:      	mov	edx, r13d
+    2a48:      	movabs	r14, 0x4000000000000000
+    2a52:      	mov	r13b, 0x1
+    2a55:      	jmp	0x2848 <main+0xfc8>
+    2a5a:      	mov	qword ptr [rsp + 0xb0], 0x0
+    2a66:      	mov	r14, qword ptr [rsp + 0x78]
+    2a6b:      	mov	r15, r14
+    2a6e:      	shl	r15, 0x11
+    2a72:      	test	r15, r15
+    2a75:      	jle	0x2aa0 <main+0x1220>
+    2a77:      	mov	edi, 0x8
+    2a7c:      	xor	esi, esi
+    2a7e:      	xor	edx, edx
+    2a80:      	mov	rcx, r15
+    2a83:      	call	0x39c0 <std::collections::list::List::_realloc(::List[$0],::SIMD[DType.int, 1]){conforms_to($0, ::AnyType & ::Movable)},T=[typevalue<#kgen.instref<std::simd::SIMD,dtype=ui64,length=1>>, scalar<ui64>]>
+    2a88:      	test	rdx, rdx
+    2a8b:      	mov	qword ptr [rsp + 0x80], rax
+    2a93:      	setg	al
+    2a96:      	mov	qword ptr [rsp + 0x98], rax
+    2a9e:      	jmp	0x2abb <main+0x123b>
+    2aa0:      	mov	eax, 0x8
+    2aa5:      	xor	ecx, ecx
+    2aa7:      	mov	qword ptr [rsp + 0x98], 0x0
+    2ab3:      	mov	qword ptr [rsp + 0x80], rax
+    2abb:      	mov	rbx, qword ptr [rsp + 0xb0]
+    2ac3:      	mov	rax, r15
+    2ac6:      	shl	r14, 0x14
+    2aca:      	sub	rax, rcx
+    2acd:      	test	rax, rax
+    2ad0:      	jle	0x2aef <main+0x126f>
+    2ad2:      	mov	rax, qword ptr [rsp + 0x80]
+    2ada:      	mov	rdx, r14
+    2add:      	xor	esi, esi
+    2adf:      	lea	rdi, [rax + 8*rcx]
+    2ae3:      	shl	rcx, 0x3
+    2ae7:      	sub	rdx, rcx
+    2aea:      	call	0x10b0 <memset@plt>
+    2aef:      	mov	rax, qword ptr [rsp + 0x20]
+    2af4:      	mov	qword ptr [rsp + 0xa0], rax
+    2afc:      	test	rax, rax
+    2aff:      	js	0x2b1e <main+0x129e>
+    2b01:      	cmp	qword ptr [rsp + 0x18], 0x5
+    2b07:      	jne	0x2b64 <main+0x12e4>
+    2b09:      	mov	rax, qword ptr [rsp + 0x10]
+    2b0e:      	lea	rcx, [rip + 0x561b]     # 0x8130 <static_string_42525aa2d0e834b1>
+    2b15:      	cmp	rax, rcx
+    2b18:      	jne	0x2b3f <main+0x12bf>
+    2b1a:      	mov	al, 0x1
+    2b1c:      	jmp	0x2b66 <main+0x12e6>
+    2b1e:      	movabs	rcx, 0x1f00000000000000
+    2b28:      	movabs	rdx, 0x500000000000000
+    2b32:      	and	rax, rcx
+    2b35:      	cmp	rax, rdx
+    2b38:      	jne	0x2b64 <main+0x12e4>
+    2b3a:      	lea	rax, [rsp + 0x10]
+    2b3f:      	lea	rdx, [rip + 0x55ea]     # 0x8130 <static_string_42525aa2d0e834b1>
+    2b46:      	xor	ecx, ecx
+    2b48:      	nop	dword ptr [rax + rax]
+    2b50:      	cmp	rcx, 0x5
+    2b54:      	je	0x2b1a <main+0x129a>
+    2b56:      	movzx	esi, byte ptr [rax + rcx]
+    2b5a:      	cmp	sil, byte ptr [rcx + rdx]
+    2b5e:      	lea	rcx, [rcx + 0x1]
+    2b62:      	je	0x2b50 <main+0x12d0>
+    2b64:      	xor	eax, eax
+    2b66:      	mov	rdi, qword ptr [rsp + 0x80]
+    2b6e:      	movzx	edx, al
+    2b71:      	mov	rsi, r15
+    2b74:      	mov	qword ptr [rsp + 0xd0], r14
+    2b7c:      	mov	qword ptr [rsp + 0xc0], r15
+    2b84:      	call	0x1510 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)>
+    2b89:      	test	rbx, rbx
+    2b8c:      	jle	0x2b9d <main+0x131d>
+    2b8e:      	nop
+    2b90:      	mov	rdi, rbx
+    2b93:      	call	0x74e0 <cw_exists_arg>
+    2b98:      	test	rax, rax
+    2b9b:      	je	0x2b90 <main+0x1310>
+    2b9d:      	lea	rsi, [rsp + 0x170]
+    2ba5:      	mov	edi, 0x1
+    2baa:      	vpxor	xmm0, xmm0, xmm0
+    2bae:      	vmovdqa64	xmmword ptr [rsp + 0x170], xmm0
+    2bb6:      	call	0x1050 <clock_gettime@plt>
+    2bbb:      	vmovapd	xmm0, xmmword ptr [rsp + 0x170]
+    2bc3:      	mov	rsi, qword ptr [rsp + 0xa0]
+    2bcb:      	movabs	rax, 0x1f00000000000000
+    2bd5:      	mov	r13d, 0x100000
+    2bdb:      	lea	rbx, [rip + 0x554e]     # 0x8130 <static_string_42525aa2d0e834b1>
+    2be2:      	lea	r14, [rip + 0x54e7]     # 0x80d0 <static_string_fbeb227e37f4524b>
+    2be9:      	lea	r15, [rip + 0x5570]     # 0x8160 <static_string_8c1f742b800ad373>
+    2bf0:      	xor	r12d, r12d
+    2bf3:      	xor	ebp, ebp
+    2bf5:      	and	rax, rsi
+    2bf8:      	mov	qword ptr [rsp + 0x70], rax
+    2bfd:      	shr	rax, 0x38
+    2c01:      	mov	qword ptr [rsp + 0xa8], rax
+    2c09:      	vmovapd	xmmword ptr [rsp + 0xb0], xmm0
+    2c11:      	jmp	0x2c9a <main+0x141a>
+    2c16:      	nop	word ptr cs:[rax + rax]
+    2c20:      	mov	rdi, qword ptr [rsp + 0x80]
+    2c28:      	mov	edx, 0x100000
+    2c2d:      	mov	rsi, r12
+    2c30:      	call	0x1330 <cwprobe::chase_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.uint64, 1],::SIMD[DType.int, 1])>
+    2c35:      	mov	r12, rax
+    2c38:      	mov	rbp, r13
+    2c3b:      	mov	edi, 0x1
+    2c40:      	lea	rsi, [rsp + 0x170]
+    2c48:      	vxorpd	xmm0, xmm0, xmm0
+    2c4c:      	vmovapd	xmmword ptr [rsp + 0x170], xmm0
+    2c54:      	call	0x1050 <clock_gettime@plt>
+    2c59:      	vmovdqa64	xmm0, xmmword ptr [rsp + 0x170]
+    2c61:      	mov	rsi, qword ptr [rsp + 0xa0]
+    2c69:      	lea	r13, [rbp + 0x100000]
+    2c70:      	vpsubq	xmm0, xmm0, xmmword ptr [rsp + 0xb0]
+    2c78:      	vmovq	rax, xmm0
+    2c7d:      	vpextrq	rcx, xmm0, 0x1
+    2c83:      	imul	rax, rax, 0x3b9aca00
+    2c8a:      	add	rcx, rax
+    2c8d:      	cmp	rcx, 0x1dcd6500
+    2c94:      	jge	0x30d9 <main+0x1859>
+    2c9a:      	test	rsi, rsi
+    2c9d:      	js	0x2cc0 <main+0x1440>
+    2c9f:      	mov	rax, qword ptr [rsp + 0x18]
+    2ca4:      	cmp	rax, 0x5
+    2ca8:      	jne	0x2d15 <main+0x1495>
+    2caa:      	mov	rax, qword ptr [rsp + 0x10]
+    2caf:      	cmp	rax, rbx
+    2cb2:      	jne	0x2ceb <main+0x146b>
+    2cb4:      	jmp	0x2c20 <main+0x13a0>
+    2cb9:      	nop	dword ptr [rax]
+    2cc0:      	mov	rax, qword ptr [rsp + 0xa8]
+    2cc8:      	add	rax, -0x4
+    2ccc:      	cmp	rax, 0x4
+    2cd0:      	ja	0x2f84 <main+0x1704>
+    2cd6:      	lea	rdx, [rip + 0x5363]     # 0x8040 <_IO_stdin_used+0x40>
+    2cdd:      	movsxd	rcx, dword ptr [rdx + 4*rax]
+    2ce1:      	lea	rax, [rsp + 0x10]
+    2ce6:      	add	rcx, rdx
+    2ce9:      	jmp	rcx
+    2ceb:      	xor	ecx, ecx
+    2ced:      	nop	dword ptr [rax]
+    2cf0:      	cmp	rcx, 0x5
+    2cf4:      	je	0x2c20 <main+0x13a0>
+    2cfa:      	movzx	edx, byte ptr [rax + rcx]
+    2cfe:      	cmp	dl, byte ptr [rcx + rbx]
+    2d01:      	lea	rcx, [rcx + 0x1]
+    2d05:      	je	0x2cf0 <main+0x1470>
+    2d07:      	test	rsi, rsi
+    2d0a:      	js	0x2dbd <main+0x153d>
+    2d10:      	mov	rax, qword ptr [rsp + 0x18]
+    2d15:      	cmp	rax, 0x6
+    2d19:      	jne	0x2d52 <main+0x14d2>
+    2d1b:      	mov	rax, qword ptr [rsp + 0x10]
+    2d20:      	cmp	rax, r14
+    2d23:      	je	0x2d98 <main+0x1518>
+    2d25:      	xor	ecx, ecx
+    2d27:      	nop	word ptr [rax + rax]
+    2d30:      	cmp	rcx, 0x6
+    2d34:      	je	0x2d98 <main+0x1518>
+    2d36:      	movzx	edx, byte ptr [rax + rcx]
+    2d3a:      	cmp	dl, byte ptr [rcx + r14]
+    2d3e:      	lea	rcx, [rcx + 0x1]
+    2d42:      	je	0x2d30 <main+0x14b0>
+    2d44:      	test	rsi, rsi
+    2d47:      	js	0x2de8 <main+0x1568>
+    2d4d:      	mov	rax, qword ptr [rsp + 0x18]
+    2d52:      	lea	r8, [rip + 0x5427]      # 0x8180 <static_string_8357372570a3a04e>
+    2d59:      	cmp	rax, 0x8
+    2d5d:      	jne	0x2e71 <main+0x15f1>
+    2d63:      	mov	rax, qword ptr [rsp + 0x10]
+    2d68:      	lea	rdi, [rip + 0x5401]     # 0x8170 <static_string_3fd50e2aaa14e670>
+    2d6f:      	cmp	rax, rdi
+    2d72:      	jne	0x2e40 <main+0x15c0>
+    2d78:      	mov	eax, r12d
+    2d7b:      	and	eax, 0x7
+    2d7e:      	mov	edi, 0x1000000
+    2d83:      	vcvtsi2sd	xmm0, xmm15, rax
+    2d88:      	call	0x13f0 <cwprobe::fmachain_k(::SIMD[DType.float64, 1],::SIMD[DType.int, 1])>
+    2d8d:      	vcvttsd2usi	rax, xmm0
+    2d93:      	jmp	0x2f30 <main+0x16b0>
+    2d98:      	mov	rdi, qword ptr [rsp + 0x80]
+    2da0:      	mov	rsi, qword ptr [rsp + 0xc0]
+    2da8:      	call	0x1350 <cwprobe::stream_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1])>
+    2dad:      	add	rbp, qword ptr [rsp + 0xd0]
+    2db5:      	add	r12, rax
+    2db8:      	jmp	0x2c3b <main+0x13bb>
+    2dbd:      	mov	rax, qword ptr [rsp + 0xa8]
+    2dc5:      	add	rax, -0x4
+    2dc9:      	cmp	rax, 0x4
+    2dcd:      	ja	0x2f84 <main+0x1704>
+    2dd3:      	lea	rdx, [rip + 0x527a]     # 0x8054 <_IO_stdin_used+0x54>
+    2dda:      	movsxd	rcx, dword ptr [rdx + 4*rax]
+    2dde:      	lea	rax, [rsp + 0x10]
+    2de3:      	add	rcx, rdx
+    2de6:      	jmp	rcx
+    2de8:      	lea	rax, [rsp + 0x10]
+    2ded:      	movabs	rcx, 0x400000000000000
+    2df7:      	cmp	qword ptr [rsp + 0x70], rcx
+    2dfc:      	je	0x2f60 <main+0x16e0>
+    2e02:      	mov	rax, qword ptr [rsp + 0x70]
+    2e07:      	movabs	rcx, 0x700000000000000
+    2e11:      	cmp	rax, rcx
+    2e14:      	je	0x2eda <main+0x165a>
+    2e1a:      	movabs	rcx, 0x800000000000000
+    2e24:      	cmp	rax, rcx
+    2e27:      	jne	0x2f84 <main+0x1704>
+    2e2d:      	lea	rax, [rsp + 0x10]
+    2e32:      	lea	rdi, [rip + 0x5337]     # 0x8170 <static_string_3fd50e2aaa14e670>
+    2e39:      	lea	r8, [rip + 0x5340]      # 0x8180 <static_string_8357372570a3a04e>
+    2e40:      	xor	ecx, ecx
+    2e42:      	nop	word ptr cs:[rax + rax]
+    2e50:      	cmp	rcx, 0x8
+    2e54:      	je	0x2d78 <main+0x14f8>
+    2e5a:      	movzx	edx, byte ptr [rax + rcx]
+    2e5e:      	cmp	dl, byte ptr [rcx + rdi]
+    2e61:      	lea	rcx, [rcx + 0x1]
+    2e65:      	je	0x2e50 <main+0x15d0>
+    2e67:      	test	rsi, rsi
+    2e6a:      	js	0x2eab <main+0x162b>
+    2e6c:      	mov	rax, qword ptr [rsp + 0x18]
+    2e71:      	cmp	rax, 0x7
+    2e75:      	jne	0x2f0e <main+0x168e>
+    2e7b:      	mov	rax, qword ptr [rsp + 0x10]
+    2e80:      	cmp	rax, r8
+    2e83:      	jne	0x2ee6 <main+0x1666>
+    2e85:      	mov	r13, qword ptr [rsp + 0xc0]
+    2e8d:      	mov	rdi, qword ptr [rsp + 0x80]
+    2e95:      	mov	rdx, r12
+    2e98:      	mov	rsi, r13
+    2e9b:      	call	0x1440 <cwprobe::branchy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])>
+    2ea0:      	add	rbp, r13
+    2ea3:      	mov	r12, rax
+    2ea6:      	jmp	0x2c3b <main+0x13bb>
+    2eab:      	lea	rax, [rsp + 0x10]
+    2eb0:      	movabs	rcx, 0x400000000000000
+    2eba:      	cmp	qword ptr [rsp + 0x70], rcx
+    2ebf:      	je	0x2f60 <main+0x16e0>
+    2ec5:      	movabs	rax, 0x700000000000000
+    2ecf:      	cmp	qword ptr [rsp + 0x70], rax
+    2ed4:      	jne	0x2f84 <main+0x1704>
+    2eda:      	lea	rax, [rsp + 0x10]
+    2edf:      	lea	r8, [rip + 0x529a]      # 0x8180 <static_string_8357372570a3a04e>
+    2ee6:      	xor	ecx, ecx
+    2ee8:      	nop	dword ptr [rax + rax]
+    2ef0:      	cmp	rcx, 0x7
+    2ef4:      	je	0x2e85 <main+0x1605>
+    2ef6:      	movzx	edx, byte ptr [rax + rcx]
+    2efa:      	cmp	dl, byte ptr [rcx + r8]
+    2efe:      	lea	rcx, [rcx + 0x1]
+    2f02:      	je	0x2ef0 <main+0x1670>
+    2f04:      	test	rsi, rsi
+    2f07:      	js	0x2f3f <main+0x16bf>
+    2f09:      	mov	rax, qword ptr [rsp + 0x18]
+    2f0e:      	cmp	rax, 0x4
+    2f12:      	jne	0x2f84 <main+0x1704>
+    2f14:      	mov	rax, qword ptr [rsp + 0x10]
+    2f19:      	cmp	rax, r15
+    2f1c:      	jne	0x2f60 <main+0x16e0>
+    2f1e:      	mov	rdi, qword ptr [rsp + 0x80]
+    2f26:      	mov	esi, 0x1000000
+    2f2b:      	call	0x1490 <cwprobe::busy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1])>
+    2f30:      	add	r12, rax
+    2f33:      	add	rbp, 0x1000000
+    2f3a:      	jmp	0x2c3b <main+0x13bb>
+    2f3f:      	lea	rax, [rsp + 0x10]
+    2f44:      	movabs	rcx, 0x400000000000000
+    2f4e:      	cmp	qword ptr [rsp + 0x70], rcx
+    2f53:      	jne	0x2f84 <main+0x1704>
+    2f55:      	nop	word ptr cs:[rax + rax]
+    2f60:      	xor	ecx, ecx
+    2f62:      	nop	word ptr cs:[rax + rax]
+    2f70:      	cmp	rcx, 0x4
+    2f74:      	je	0x2f1e <main+0x169e>
+    2f76:      	movzx	edx, byte ptr [rax + rcx]
+    2f7a:      	cmp	dl, byte ptr [rcx + r15]
+    2f7e:      	lea	rcx, [rcx + 0x1]
+    2f82:      	je	0x2f70 <main+0x16f0>
+    2f84:      	cmp	byte ptr [rsp + 0x98], 0x0
+    2f8c:      	je	0x2fa3 <main+0x1723>
+    2f8e:      	mov	rdi, qword ptr [rsp + 0x80]
+    2f96:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    2f9b:      	mov	rsi, qword ptr [rsp + 0xa0]
+    2fa3:      	movabs	r14, 0x4000000000000000
+    2fad:      	movabs	rbx, 0x2000000000000000
+    2fb7:      	test	rsi, r14
+    2fba:      	je	0x2fd1 <main+0x1751>
+    2fbc:      	mov	rdi, qword ptr [rsp + 0x10]
+    2fc1:      	lock
+    2fc2:      	dec	qword ptr [rdi - 0x8]
+    2fc6:      	jne	0x2fd1 <main+0x1751>
+    2fc8:      	add	rdi, -0x8
+    2fcc:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    2fd1:      	lea	rax, [rip + 0x5108]     # 0x80e0 <static_string_e993f9b814ec7d2b>
+    2fd8:      	lea	rsi, [rip + 0x7c01]     # 0xabe0 <static_string_bbe01a6a523daf15>
+    2fdf:      	lea	rdi, [rsp + 0x170]
+    2fe7:      	mov	edx, 0x1
+    2fec:      	mov	r8d, 0x1
+    2ff2:      	mov	qword ptr [rsp + 0x178], 0x46
+    2ffe:      	xor	ecx, ecx
+    3000:      	mov	qword ptr [rsp + 0x170], rax
+    3008:      	mov	qword ptr [rsp + 0x180], rbx
+    3010:      	call	0x6dd0 <std::io::io::print[KGENParamList[::Writable & ::AnyType],*::Writable & ::AnyType,LITImmOrigin,::Origin[False, $2],LITImmOrigin,::Origin[False, $4],LITImmOrigin,::Origin[False, $6]](*$0,sep:::StringSpan[$4, $5],end:::StringSpan[$6, $7],flush:::Bool,file:::RawFileDescriptor$),Ts.values`=[[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>]]>
+    3015:      	test	qword ptr [rsp + 0x180], r14
+    301d:      	je	0x312b <main+0x18ab>
+    3023:      	mov	rdi, qword ptr [rsp + 0x170]
+    302b:      	lock
+    302c:      	dec	qword ptr [rdi - 0x8]
+    3030:      	jne	0x312b <main+0x18ab>
+    3036:      	add	rdi, -0x8
+    303a:      	jmp	0x3126 <main+0x18a6>
+    303f:      	test	qword ptr [rsp + 0x20], r14
+    3044:      	je	0x305b <main+0x17db>
+    3046:      	mov	rdi, qword ptr [rsp + 0x10]
+    304b:      	lock
+    304c:      	dec	qword ptr [rdi - 0x8]
+    3050:      	jne	0x305b <main+0x17db>
+    3052:      	add	rdi, -0x8
+    3056:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    305b:      	cmp	byte ptr [rsp + 0x100], 0x0
+    3063:      	movabs	r15, 0x7fffffffffffffff
+    306d:      	je	0x317b <main+0x18fb>
+    3073:      	mov	rbx, qword ptr [rsp + 0xf8]
+    307b:      	xor	r14d, r14d
+    307e:      	mov	rsi, qword ptr [rbx + 0x10]
+    3082:      	nop	word ptr cs:[rax + rax]
+    3090:      	cmp	byte ptr [rsi + r14], 0x0
+    3095:      	je	0x3144 <main+0x18c4>
+    309b:      	inc	r14
+    309e:      	cmp	r15, r14
+    30a1:      	jne	0x3090 <main+0x1810>
+    30a3:      	lea	rax, [rip + 0x7a66]     # 0xab10 <static_string_30948303dbd8bc48>
+    30aa:      	movabs	rcx, 0x2000000000000000
+    30b4:      	lea	rdx, [rip + 0x79f5]     # 0xaab0 <static_string_ede496b2d17dd639>
+    30bb:      	lea	r8, [rsp + 0x170]
+    30c3:      	mov	edi, 0x378
+    30c8:      	mov	qword ptr [rsp + 0x178], 0x24
+    30d4:      	jmp	0x35ae <main+0x1d2e>
+    30d9:      	mov	rsi, qword ptr [rsp + 0x78]
+    30de:      	lea	rdi, [rsp + 0x10]
+    30e3:      	mov	rdx, rbp
+    30e6:      	mov	r8, r12
+    30e9:      	call	0x15a0 <cwprobe::report(::String,::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.int, 1],::SIMD[DType.uint64, 1])>
+    30ee:      	movabs	rax, 0x4000000000000000
+    30f8:      	test	qword ptr [rsp + 0x20], rax
+    30fd:      	je	0x3114 <main+0x1894>
+    30ff:      	mov	rdi, qword ptr [rsp + 0x10]
+    3104:      	lock
+    3105:      	dec	qword ptr [rdi - 0x8]
+    3109:      	jne	0x3114 <main+0x1894>
+    310b:      	add	rdi, -0x8
+    310f:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    3114:      	cmp	byte ptr [rsp + 0x98], 0x0
+    311c:      	je	0x312b <main+0x18ab>
+    311e:      	mov	rdi, qword ptr [rsp + 0x80]
+    3126:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    312b:      	call	0x72f0 <KGEN_CompilerRT_DestroyGlobals>
+    3130:      	xor	eax, eax
+    3132:      	add	rsp, 0x1188
+    3139:      	pop	rbx
+    313a:      	pop	r12
+    313c:      	pop	r13
+    313e:      	pop	r14
+    3140:      	pop	r15
+    3142:      	pop	rbp
+    3143:      	ret
+    3144:      	cmp	r14, 0x17
+    3148:      	ja	0x31c0 <main+0x1940>
+    314a:      	lea	rax, [r15 + 0x1]
+    314e:      	vpxor	xmm0, xmm0, xmm0
+    3152:      	vmovdqa	xmmword ptr [rsp + 0x30], xmm0
+    3158:      	xor	edx, edx
+    315a:      	mov	qword ptr [rsp + 0x40], rax
+    315f:      	nop
+    3160:      	cmp	byte ptr [rsi + rdx], 0x0
+    3164:      	je	0x3171 <main+0x18f1>
+    3166:      	inc	rdx
+    3169:      	cmp	r15, rdx
+    316c:      	jne	0x3160 <main+0x18e0>
+    316e:      	mov	rdx, r15
+    3171:      	lea	rdi, [rsp + 0x30]
+    3176:      	jmp	0x32a3 <main+0x1a23>
+    317b:      	mov	dword ptr [rsp + 0xa0], 0x0
+    3186:      	xor	r12d, r12d
+    3189:      	xor	r8d, r8d
+    318c:      	xor	r9d, r9d
+    318f:      	xor	r10d, r10d
+    3192:      	xor	r11d, r11d
+    3195:      	xor	ebx, ebx
+    3197:      	mov	dword ptr [rsp + 0x80], 0x0
+    31a2:      	xor	ebp, ebp
+    31a4:      	xor	r14d, r14d
+    31a7:      	xor	edx, edx
+    31a9:      	xor	edi, edi
+    31ab:      	xor	eax, eax
+    31ad:      	xor	r15d, r15d
+    31b0:      	mov	dword ptr [rsp + 0xb0], 0x0
+    31bb:      	jmp	0x3335 <main+0x1ab5>
+    31c0:      	add	r14, 0x7
+    31c4:      	mov	rsi, r14
+    31c7:      	and	rsi, -0x8
+    31cb:      	add	rsi, 0x8
+    31cf:      	js	0x30a3 <main+0x1823>
+    31d5:      	mov	edi, 0x1
+    31da:      	call	0x7170 <KGEN_CompilerRT_AlignedAlloc>
+    31df:      	test	rax, rax
+    31e2:      	je	0x357d <main+0x1cfd>
+    31e8:      	sar	r14, 0x3
+    31ec:      	movabs	rsi, 0x4000000000000000
+    31f6:      	mov	qword ptr [rax], 0x1
+    31fd:      	add	rax, 0x8
+    3201:      	lea	rcx, [rsp + 0x30]
+    3206:      	mov	qword ptr [rsp + 0x1170], 0x0
+    3212:      	xor	edx, edx
+    3214:      	or	r14, rsi
+    3217:      	mov	qword ptr [rsp + 0x30], rax
+    321c:      	mov	qword ptr [rsp + 0x38], 0x0
+    3225:      	mov	qword ptr [rsp + 0x1178], rcx
+    322d:      	mov	qword ptr [rsp + 0x40], r14
+    3232:      	mov	rsi, qword ptr [rbx + 0x10]
+    3236:      	nop	word ptr cs:[rax + rax]
+    3240:      	cmp	byte ptr [rsi + rdx], 0x0
+    3244:      	je	0x3251 <main+0x19d1>
+    3246:      	inc	rdx
+    3249:      	cmp	r15, rdx
+    324c:      	jne	0x3240 <main+0x19c0>
+    324e:      	mov	rdx, r15
+    3251:      	lea	rbx, [rsp + 0x170]
+    3259:      	mov	rdi, rbx
+    325c:      	call	0x4590 <std::format::_utils::_FlushingWriteBuffer::write_string[LITImmOrigin,::Origin[False, $4]](::_FlushingWriteBuffer[$0, $1, $2, $3],::StringSpan[$4, $5]),W=[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],capacity_bytes=4096>
+    3261:      	mov	rdx, qword ptr [rsp + 0x1170]
+    3269:      	cmp	rdx, 0x1000
+    3270:      	jle	0x3298 <main+0x1a18>
+    3272:      	mov	rdi, qword ptr [rsp + 0x1178]
+    327a:      	lea	rbx, [rsp + 0x170]
+    3282:      	mov	rsi, rbx
+    3285:      	call	0x3f70 <std::collections::string::string::String::_iadd[LITImmOrigin,::Origin[False, $0]](::String,::Span[False, $0, ::SIMD[DType.uint8, 1], $1, AddressSpace.GENERIC])>
+    328a:      	xor	edx, edx
+    328c:      	mov	qword ptr [rsp + 0x1170], 0x0
+    3298:      	mov	rdi, qword ptr [rsp + 0x1178]
+    32a0:      	mov	rsi, rbx
+    32a3:      	call	0x3f70 <std::collections::string::string::String::_iadd[LITImmOrigin,::Origin[False, $0]](::String,::Span[False, $0, ::SIMD[DType.uint8, 1], $1, AddressSpace.GENERIC])>
+    32a8:      	mov	rcx, qword ptr [rsp + 0x38]
+    32ad:      	mov	r13, qword ptr [rsp + 0x40]
+    32b2:      	mov	rsi, qword ptr [rsp + 0x30]
+    32b7:      	mov	eax, ecx
+    32b9:      	shr	eax, 0x8
+    32bc:      	mov	r12d, ecx
+    32bf:      	mov	r8d, ecx
+    32c2:      	mov	r9, rcx
+    32c5:      	mov	r10, rcx
+    32c8:      	mov	r11, rcx
+    32cb:      	mov	rbx, rcx
+    32ce:      	mov	ebp, r13d
+    32d1:      	mov	r14d, r13d
+    32d4:      	mov	rdx, r13
+    32d7:      	mov	rdi, r13
+    32da:      	mov	r15, r13
+    32dd:      	mov	qword ptr [rsp + 0xa8], rsi
+    32e5:      	mov	sil, 0x1
+    32e8:      	shr	r12d, 0x10
+    32ec:      	shr	r8d, 0x18
+    32f0:      	shr	r9, 0x20
+    32f4:      	shr	r10, 0x28
+    32f8:      	shr	r11, 0x30
+    32fc:      	shr	rbx, 0x38
+    3300:      	shr	ebp, 0x10
+    3303:      	shr	r14d, 0x18
+    3307:      	shr	rdx, 0x20
+    330b:      	shr	rdi, 0x28
+    330f:      	shr	r15, 0x38
+    3313:      	mov	dword ptr [rsp + 0xa0], eax
+    331a:      	mov	eax, r13d
+    331d:      	shr	eax, 0x8
+    3320:      	mov	dword ptr [rsp + 0xb0], esi
+    3327:      	mov	dword ptr [rsp + 0x80], eax
+    332e:      	mov	rax, r13
+    3331:      	shr	rax, 0x30
+    3335:      	mov	rsi, qword ptr [rsp + 0xa8]
+    333d:      	mov	qword ptr [rsp + 0x50], rsi
+    3342:      	mov	byte ptr [rsp + 0x58], cl
+    3346:      	mov	ecx, dword ptr [rsp + 0xa0]
+    334d:      	mov	byte ptr [rsp + 0x59], cl
+    3351:      	mov	byte ptr [rsp + 0x5a], r12b
+    3356:      	mov	byte ptr [rsp + 0x5b], r8b
+    335b:      	mov	byte ptr [rsp + 0x5c], r9b
+    3360:      	mov	byte ptr [rsp + 0x5d], r10b
+    3365:      	mov	byte ptr [rsp + 0x5e], r11b
+    336a:      	mov	byte ptr [rsp + 0x5f], bl
+    336e:      	mov	ecx, dword ptr [rsp + 0x80]
+    3375:      	mov	ebx, dword ptr [rsp + 0xb0]
+    337c:      	mov	byte ptr [rsp + 0x60], r13b
+    3381:      	mov	byte ptr [rsp + 0x61], cl
+    3385:      	mov	byte ptr [rsp + 0x62], bpl
+    338a:      	mov	byte ptr [rsp + 0x63], r14b
+    338f:      	mov	byte ptr [rsp + 0x64], dl
+    3393:      	mov	byte ptr [rsp + 0x65], dil
+    3398:      	mov	byte ptr [rsp + 0x66], al
+    339c:      	mov	byte ptr [rsp + 0x67], r15b
+    33a1:      	test	bl, bl
+    33a3:      	je	0x33f2 <main+0x1b72>
+    33a5:      	lea	rsi, [rip + 0x7834]     # 0xabe0 <static_string_bbe01a6a523daf15>
+    33ac:      	lea	rdi, [rsp + 0x50]
+    33b1:      	mov	edx, 0x1
+    33b6:      	mov	r8d, 0x2
+    33bc:      	xor	ecx, ecx
+    33be:      	call	0x6dd0 <std::io::io::print[KGENParamList[::Writable & ::AnyType],*::Writable & ::AnyType,LITImmOrigin,::Origin[False, $2],LITImmOrigin,::Origin[False, $4],LITImmOrigin,::Origin[False, $6]](*$0,sep:::StringSpan[$4, $5],end:::StringSpan[$6, $7],flush:::Bool,file:::RawFileDescriptor$),Ts.values`=[[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>]]>
+    33c3:      	movabs	r14, 0x4000000000000000
+    33cd:      	cmp	bl, 0x1
+    33d0:      	movabs	rbx, 0x2000000000000000
+    33da:      	jne	0x346c <main+0x1bec>
+    33e0:      	test	qword ptr [rsp + 0x60], r14
+    33e5:      	je	0x346c <main+0x1bec>
+    33eb:      	mov	rdi, qword ptr [rsp + 0x50]
+    33f0:      	jmp	0x345c <main+0x1bdc>
+    33f2:      	lea	rax, [rip + 0x4e37]     # 0x8230 <static_string_fbe1ca471a988c5b>
+    33f9:      	movabs	rbx, 0x2000000000000000
+    3403:      	lea	rsi, [rip + 0x77d6]     # 0xabe0 <static_string_bbe01a6a523daf15>
+    340a:      	lea	rdi, [rsp + 0x170]
+    3412:      	mov	edx, 0x1
+    3417:      	mov	r8d, 0x2
+    341d:      	mov	qword ptr [rsp + 0x178], 0x7b
+    3429:      	xor	ecx, ecx
+    342b:      	mov	qword ptr [rsp + 0x170], rax
+    3433:      	mov	qword ptr [rsp + 0x180], rbx
+    343b:      	call	0x6dd0 <std::io::io::print[KGENParamList[::Writable & ::AnyType],*::Writable & ::AnyType,LITImmOrigin,::Origin[False, $2],LITImmOrigin,::Origin[False, $4],LITImmOrigin,::Origin[False, $6]](*$0,sep:::StringSpan[$4, $5],end:::StringSpan[$6, $7],flush:::Bool,file:::RawFileDescriptor$),Ts.values`=[[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>]]>
+    3440:      	movabs	r14, 0x4000000000000000
+    344a:      	test	qword ptr [rsp + 0x180], r14
+    3452:      	je	0x346c <main+0x1bec>
+    3454:      	mov	rdi, qword ptr [rsp + 0x170]
+    345c:      	lock
+    345d:      	dec	qword ptr [rdi - 0x8]
+    3461:      	jne	0x346c <main+0x1bec>
+    3463:      	add	rdi, -0x8
+    3467:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    346c:      	lea	rax, [rip + 0x4d8d]     # 0x8200 <static_string_26a85fbdc19bc0a1>
+    3473:      	mov	qword ptr [rsp + 0x178], 0x2c
+    347f:      	lea	rdx, [rip + 0x776a]     # 0xabf0 <static_string_a8d4ace0dc8d360e>
+    3486:      	lea	r8, [rip + 0x7753]      # 0xabe0 <static_string_bbe01a6a523daf15>
+    348d:      	lea	rdi, [rsp + 0x170]
+    3495:      	lea	rsi, [rsp + 0xe0]
+    349d:      	mov	ecx, 0x1
+    34a2:      	mov	r9d, 0x1
+    34a8:      	mov	qword ptr [rsp + 0x170], rax
+    34b0:      	mov	qword ptr [rsp + 0x180], rbx
+    34b8:      	push	0x2
+    34ba:      	push	0x0
+    34bc:      	call	0x69f0 <std::io::io::print[KGENParamList[::Writable & ::AnyType],*::Writable & ::AnyType,LITImmOrigin,::Origin[False, $2],LITImmOrigin,::Origin[False, $4],LITImmOrigin,::Origin[False, $6]](*$0,sep:::StringSpan[$4, $5],end:::StringSpan[$6, $7],flush:::Bool,file:::RawFileDescriptor$),Ts.values`=[[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>],[typevalue<#kgen.instref<std::builtin::error::Error>>, struct<(struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>, struct<(struct<(struct<(variant<struct<()>, struct<(pointer<none>) memoryOnly>>) memoryOnly>) memoryOnly>) memoryOnly>) memoryOnly>]]>
+    34c1:      	add	rsp, 0x10
+    34c5:      	test	qword ptr [rsp + 0x180], r14
+    34cd:      	je	0x34e7 <main+0x1c67>
+    34cf:      	mov	rdi, qword ptr [rsp + 0x170]
+    34d7:      	lock
+    34d8:      	dec	qword ptr [rdi - 0x8]
+    34dc:      	jne	0x34e7 <main+0x1c67>
+    34de:      	add	rdi, -0x8
+    34e2:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    34e7:      	test	qword ptr [rsp + 0xf0], r14
+    34ef:      	je	0x3509 <main+0x1c89>
+    34f1:      	mov	rdi, qword ptr [rsp + 0xe0]
+    34f9:      	lock
+    34fa:      	dec	qword ptr [rdi - 0x8]
+    34fe:      	jne	0x3509 <main+0x1c89>
+    3500:      	add	rdi, -0x8
+    3504:      	call	0x71d0 <KGEN_CompilerRT_AlignedFree>
+    3509:      	cmp	byte ptr [rsp + 0x100], 0x1
+    3511:      	jne	0x3520 <main+0x1ca0>
+    3513:      	mov	rdi, qword ptr [rsp + 0xf8]
+    351b:      	call	0x4860 <std::memory::arc_pointer::ArcPointer::__deinit__(::ArcPointer[$0]$),T=[typevalue<#kgen.instref<std::memory::owned_pointer::OwnedPointer,T=[typevalue<#kgen.instref<std::simd::SIMD,dtype=ui8,length=1>>, scalar<ui8>]>>, pointer<none>]>
+    3520:      	mov	eax, 0x1
+    3525:      	jmp	0x3132 <main+0x18b2>
+    352a:      	movabs	rax, 0x1f00000000000000
+    3534:      	and	rcx, rax
+    3537:      	mov	rsi, rcx
+    353a:      	mov	ecx, 0x100
+    353f:      	movabs	rax, 0x400000000000000
+    3549:      	cmp	rsi, rax
+    354c:      	jne	0x1aee <main+0x26e>
+    3552:      	lea	rax, [rsp + 0x10]
+    3557:      	lea	rdx, [rip + 0x4c02]     # 0x8160 <static_string_8c1f742b800ad373>
+    355e:      	xor	ecx, ecx
+    3560:      	cmp	rcx, 0x4
+    3564:      	je	0x1ae9 <main+0x269>
+    356a:      	movzx	esi, byte ptr [rax + rcx]
+    356e:      	cmp	sil, byte ptr [rcx + rdx]
+    3572:      	lea	rcx, [rcx + 0x1]
+    3576:      	je	0x3560 <main+0x1ce0>
+    3578:      	jmp	0x19d9 <main+0x159>
+    357d:      	lea	rax, [rip + 0x755c]     # 0xaae0 <static_string_09e773a88105e290>
+    3584:      	movabs	rcx, 0x2000000000000000
+    358e:      	mov	qword ptr [rsp + 0x178], 0x25
+    359a:      	lea	rdx, [rip + 0x750f]     # 0xaab0 <static_string_ede496b2d17dd639>
+    35a1:      	lea	r8, [rsp + 0x170]
+    35a9:      	mov	edi, 0x2f9
+    35ae:      	mov	qword ptr [rsp + 0x170], rax
+    35b6:      	mov	qword ptr [rsp + 0x180], rcx
+    35be:      	mov	esi, 0xe
+    35c3:      	mov	ecx, 0x21
+    35c8:      	call	0x7100 <std::os::os::_abort_report[::StringSpan[ImmStaticOrigin, ::Origin[False, ImmStaticOrigin]()],::Writable & ::AnyType](::SourceLocation,$1),prefix={ #interp.memref<{[(#interp.memory_handle<16, ~QABORT:\00~Q string>, const_global, [], [])], []}, 0, 0>, 6 },message.T`=[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>]>
+    35cd:      	ud2
+    35cf:      	lea	rax, [rip + 0x4bfa]     # 0x81d0 <static_string_d02c1546a6049ede>
+    35d6:      	movabs	rcx, 0x2000000000000000
+    35e0:      	mov	qword ptr [rsp + 0x178], 0x2d
+    35ec:      	lea	rdx, [rip + 0x4b9d]     # 0x8190 <static_string_fba772fc13224895>
+    35f3:      	lea	r8, [rsp + 0x170]
+    35fb:      	mov	edi, 0xed
+    3600:      	mov	esi, 0x12
+    3605:      	mov	qword ptr [rsp + 0x170], rax
+    360d:      	mov	qword ptr [rsp + 0x180], rcx
+    3615:      	mov	ecx, 0x31
+    361a:      	call	0x7100 <std::os::os::_abort_report[::StringSpan[ImmStaticOrigin, ::Origin[False, ImmStaticOrigin]()],::Writable & ::AnyType](::SourceLocation,$1),prefix={ #interp.memref<{[(#interp.memory_handle<16, ~QABORT:\00~Q string>, const_global, [], [])], []}, 0, 0>, 6 },message.T`=[typevalue<#kgen.instref<std::collections::string::string::String>>, struct<(pointer<none>, scalar<index>, scalar<index>) memoryOnly>]>
+    361f:      	ud2
+    3621:      	nop	word ptr cs:[rax + rax]
+

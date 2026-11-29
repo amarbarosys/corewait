@@ -13,6 +13,9 @@ from std.ffi import external_call
 
 comptime NC = 5
 comptime MIN_SAMPLES = 10  # fewer samples of an event on a row are noise: no cause, no skid
+# a row is mem only with one memory event per MEM_FLOOR cycles or more: a miss waits at most about 500 cycles (DRAM), so fewer
+# events cannot explain a fifth of the row (a 1 MB branch table that partly misses L2 under load is no memory stall)
+comptime MEM_FLOOR = 2500
 comptime ROW_CAP = 4096  # an instruction line is kept to its first bytes: a branch row names its target's whole mangled symbol (1.4 MB each)
 comptime ALIGN_CELLS = 40000000  # diff: a function pair above this many cells is aligned in linear memory (CW_ALIGN_CELLS overrides)
 
@@ -610,7 +613,7 @@ def cause_of(an: Analysis, i: Int) -> Int:
     """A front-end stall next to a mispredicted branch is its refetch: the branch pays for it. A row with a recent register
     dependence is dep before fe: Oryon counts a dependent FMA chain as 80% front-end stall."""
     ref r = an.ins[i]
-    if qual(an, r, 1):
+    if qual(an, r, 1) and r.mem * MEM_FLOOR >= r.cyc:
         return 0
     if qual(an, r, 3) or (qual(an, r, 2) and near_branch_miss(an, i)):
         return 3

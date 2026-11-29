@@ -1,0 +1,6 @@
+device	desktop
+binary	cwprobe-desktop
+sha256	3196640571b8019b24f075a7e5c5c1cd1cb4ff30bb70b5ff9cf41075ed562339
+command	build/cwprobe-desktop branchy 
+hostbin	build/cwprobe-desktop
+date	2026-11-29T02:08:22+01:00
