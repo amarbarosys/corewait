@@ -57,8 +57,16 @@ stat_note() { case "$1" in
 esac; }
 
 # build/cwprobe-DEV: the probe cross-compiled for the device and linked with probes/kgen_shim.c, so it needs no Mojo runtime
+# the NDK clang of a phone target: CW_NDK, else ANDROID_NDK_HOME, else the newest under /opt/android-sdk/ndk (the root holding toolchains/)
+ndk_clang() {
+    local r=${CW_NDK:-${ANDROID_NDK_HOME:-}}
+    [ -n "$r" ] || r=$(ls -d /opt/android-sdk/ndk/*/ 2>/dev/null | sort -V | tail -1 || true)
+    echo "${r%/}/toolchains/llvm/prebuilt/linux-x86_64/bin/$1"
+}
 build() {
-    local dev=$1 o=$here/build/cwprobe-$1 mf cc=clang libs="-lm -lpthread"
+    local dev=$1 o=$here/build/cwprobe-$1 mf cc=clang libs="-lm -lpthread" ndk=""
+    case "$dev" in firestick) ndk=$(ndk_clang armv7a-linux-androideabi30-clang) ;; xiaomi|flip|oneplus) ndk=$(ndk_clang aarch64-linux-android31-clang) ;; esac
+    [ -z "$ndk" ] || [ -x "$ndk" ] || fail build "no NDK clang at $ndk (set CW_NDK)"   # before the mojo build
     case "$dev" in
         desktop) mf="--target-cpu znver4" ;;
         laptop)  mf="--target-cpu skylake" ;;
@@ -66,11 +74,11 @@ build() {
         flip)    mf="--target-triple aarch64-unknown-linux-gnu --target-cpu cortex-x2 --target-features +dotprod,+i8mm" ;;
         oneplus) mf="--target-triple aarch64-unknown-linux-gnu --target-cpu cortex-a76 --target-features +dotprod" ;;
         firestick)  # Mojo has no ARM32 target: the C twin of the probe, NDK armv7a clang
-            mkdir -p "$here/build"; /opt/android-sdk/ndk/29.0.13113456/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi30-clang -O2 -mcpu=cortex-a55 -mfpu=neon \
+            mkdir -p "$here/build"; "$ndk" -O2 -mcpu=cortex-a55 -mfpu=neon \
                 -o "$o" "$here/probes/cwprobe32.c" > "$o.link.log" 2>&1 || fail build "cc $dev: $(head -3 "$o.link.log")"; return 0 ;;
         *) fail device "unknown device '$dev'" ;;
     esac
-    [ "${mf#*aarch64}" = "$mf" ] || { cc=/opt/android-sdk/ndk/29.0.13113456/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang; libs="-pie -lm"; }
+    [ "${mf#*aarch64}" = "$mf" ] || { cc=$ndk; libs="-pie -lm"; }
     mkdir -p "$here/build"
     # shellcheck disable=SC2086
     $GW mojo build "$here/probes/cwprobe.mojo" $mf --emit object -o "$o.o" > "$o.log" 2>&1 \
