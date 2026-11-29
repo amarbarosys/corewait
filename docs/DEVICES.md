@@ -76,14 +76,14 @@ The phone lock lives in `$CW_LOCK_DIR` (default `~/.cache/corewait`); point it a
 ## Live gate (`./check-live.sh DEV|all`)
 
 Probes: chase (mem), stream (mem, bw 1t within 30 %), fmachain (dep), branchy (branch), busy (busy: four independent integer sums over a
-4 KB table, ipc well above 2). Run on 2026-11-29 on a loaded box (desktop load average 20 to 30); the busy ipc is the `run:` line of
+4 KB table, ipc well above 2). Run on 2026-11-29 on a loaded box (desktop load average 20 to 31); the busy ipc is the `run:` line of
 `show --fn busy_k --causes`.
 
 | device | chase stream fmachain branchy | busy_k ipc | state |
 |---|---|---|---|
-| desktop | LIVE OK | 3.3 to 4.9 | busy_k reads dep (68 %) with the analyzer of this branch: the five-probe gate waits for the analyzer rule |
-| laptop | LIVE OK | 4.1 | busy_k reads dep (72 %), same reason |
-| flip | LIVE OK | 4.8 | busy reads busy (69 %) |
-| oneplus | chase reads dep, not mem | 3.6 | busy reads busy (77 %); chase: the sample sits on the `subs` after the `ldr`, also with the unchanged probe of main |
+| desktop | LIVE OK | 3.2 to 4.9 | busy reads busy with the v1.3.0 analyzer (was dep 68 %); the bw step failed 2 of 3 runs at load 20 to 31 |
+| laptop | LIVE OK | 3.3 to 4.1 | busy reads busy with the v1.3.0 analyzer (was dep 72 %) |
+| flip | LIVE OK | 4.8 | busy reads busy (69 %); not rerun with the v1.3.0 analyzer (absent) |
+| oneplus | chase reads dep, not mem | 3.6 | busy reads busy (77 %); chase: `raw-stall-backend-mem` reads 0.0 % here, so only bus reads count, 7 samples at period 1000000, under the 10-sample floor (also with the probe of v1.2.0) |
 | xiaomi | **UNVERIFIED** (absent, PENDING) | not measured | `CW_LIVE_PLAN=1 ./check-live.sh xiaomi` prints the plan only |
 | firestick | **UNVERIFIED** (absent, PENDING) | not measured | probe built (`corewait build firestick`); its `CW_LIVE_PLAN` checks the C twin `probes/cwprobe32.c` for freshness |

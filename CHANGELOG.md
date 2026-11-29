@@ -3,6 +3,30 @@
 All notable changes to corewait. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
 [Semantic Versioning](https://semver.org/). Full notes per release in `docs/releases/`.
 
+## [v1.3.0](docs/releases/v1.3.0.md) - 2026-11-29
+
+### Added
+- `corewait lines OUT`: cycles and cause per source line and per inlined function, `--file SRC` annotated listing (`libexec/corewait-lines`).
+- Plug-in dispatch: `corewait CMD` runs `libexec/corewait-CMD`, listed by `--help`.
+- Automatic sizing of a run under 1000 cycles samples (`auto: CW_DIV=N, R runs`; `CW_AUTO=0` turns it off).
+- `stat.tsv` `elapsed_us` (wall time) and `runs` (counters are totals over `runs`).
+- Fifth probe `busy`; `./check-live.sh all`, `CW_LIVE_PROBES`, `CW_LIVE_PLAN=1`; `fixtures/desktop-busy`, `fixtures/laptop-busy`.
+- `WARN` lines for a too small sample and for `--hashes` without energy; a `note:` when the RAPL file is not readable.
+
+### Changed
+- `dep` is a latency-bound loop-carried chain: `dep` and `busy` were inverted (popcnt loop at ipc 4.57 read `dep` 99.9 %).
+  `dep` budgets may move.
+- `mem` needs one memory event per 2500 cycles of the row.
+- Desktop `mem` counts every fill past the local L2 (a chase that fits L3 read `dep` 100 %, now `mem`).
+- `sol:` over the wall time per run; mJ/hash with 3 decimals; `fn` table hottest first, cut at `--top`; `diff` ignores clone suffixes.
+- Disassembly covers only the sampled symbols (libLLVM.so 31.9 s to 4.5 s).
+
+### Fixed
+- Strict command line: `FAIL usage:` instead of a stack trace, an ignored option or a silent exit 0.
+- `merge` refuses recordings of another binary or other periods.
+- A padding `nop` with a memory operand took the skid cycles of the rows after it.
+- The stick probe rebuilt only on a Mojo change; `check-live.sh all` failed; `freeze` kept host paths; the NDK was checked after the Mojo build.
+
 ## [v1.2.0](docs/releases/v1.2.0.md) - 2026-11-28
 
 ### Added

@@ -190,7 +190,7 @@ or INT) kills the stream waiters it started. Needs `build/cwprobe-DEV`, so run `
 Cross-compiles `probes/cwprobe.mojo` for the device and links it with `probes/kgen_shim.c`, so it needs no
 Mojo runtime on the device. Writes `build/cwprobe-DEV` and the logs `build/cwprobe-DEV.log` and
 `build/cwprobe-DEV.link.log`. For `firestick` (32-bit ARM, no Mojo target) it compiles `probes/cwprobe32.c`, the
-C twin of the probe, with the NDK's armv7a clang. The probe runs `chase`, `stream`, `fmachain` or `branchy` (`cwprobe KERNEL
+C twin of the probe, with the NDK's armv7a clang. The probe runs `chase`, `stream`, `fmachain`, `branchy` or `busy` (`cwprobe KERNEL
 [--n MB] [--go FILE]`). The phone targets resolve the NDK first (`CW_NDK`, `ANDROID_NDK_HOME`, the newest under
 `/opt/android-sdk/ndk`) and stop with `FAIL build: no NDK clang at PATH (set CW_NDK)` before any Mojo build.
 

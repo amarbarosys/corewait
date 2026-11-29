@@ -29,7 +29,7 @@ with a cause on every row. Devices and counters: `docs/DEVICES.md`.
 | Budget gate for CI | `corewait budget OUT FILE` | any recording; exit 1 on a breach; `dep` shares changed with the cause rule, re-measure old budgets |
 | Add repeated recordings of one binary | `corewait merge OUT DIR...` | any recordings of one binary and one set of periods (else `FAIL merge`); `CW_DIV=20` for a 40 ms kernel; `runs` summed |
 | Samples inside a dumped JIT buffer | `corewait jit OUT DUMP.txt` | x86-64 Linux, `RANDOMX_JITDUMP` style dump |
-| Live gate on every device | `./check-live.sh all` | desktop, laptop, flip, oneplus checked; xiaomi and firestick print PENDING while absent |
+| Live gate on every device | `./check-live.sh all` | desktop and laptop LIVE OK with five probes, flip LIVE OK with four; oneplus `chase` reads `dep` (Limits); a device not attached prints PENDING |
 | Hot source lines | `corewait lines OUT` | any recording of a binary with line tables (`cc -g`, `mojo build -g1`) |
 | Annotated source listing | `corewait lines OUT --file SRC` | same |
 
@@ -55,9 +55,9 @@ corewait jit OUT DUMP.txt [NAME]              OUT/NAME/ (default jit): the sampl
 corewait merge OUT DIR...                     add repeated recordings of one binary (CW_DIV=20 shortens the sampling periods for a 40 ms kernel)
 corewait stat DEV OUT                         OUT/stat.tsv again from OUT/stat.raw (an event the CPU did not count is left out)
 corewait bw DEV                               sequential-read GB/s with 1, 2, 4 and all concurrent stream probes
-probes/cwprobe.mojo                           chase | stream | fmachain | branchy, ~0.5 s each, one dominant cause
+probes/cwprobe.mojo                           chase | stream | fmachain | branchy | busy, ~0.5 s each, one dominant cause
 check.sh                                      CPU-only gate: build, record smoke, golden fixtures, mutant, 1M-row speed, bad input, register roles
-check-live.sh DEV [freeze]                    records the four probes on a device, checks each top cause and bw vs stream
+check-live.sh DEV|all [freeze]                records the five probes on a device, checks each top cause and bw vs stream
 ```
 
 Devices (`desktop laptop xiaomi flip oneplus firestick`) are one table at the top of `corewait`; the remote ones need `CW_LAPTOP_SSH` or
@@ -76,7 +76,8 @@ took 3.6 s, and 30.7 s with `CW_OBJDUMP=full`, the whole-file pass (7800X3D, loa
 How a row gets its cause (`src/corewait.mojo`, header): a sample lands a few instructions after what stalled, so the
 cycles and memory (branch-miss) events of a row go to the nearest preceding load (branch), up to K rows back (`--k 0`
 turns that off). Then, first match: `mem`, `branch`, `dep`, `fe`, `busy`. An event counts for a row only with 10 samples
-of it and at least half as large a share of the event as of the cycles. `dep` is a row of a loop whose loop-carried chain is
+of it and at least half as large a share of the event as of the cycles; `mem` also needs one memory event per 2500 cycles of
+the row (fewer cannot explain a fifth of it). `dep` is a row of a loop whose loop-carried chain is
 latency-bound. A loop is a branch row whose target is at or before its own address in the same function; its body is target to
 branch. A register read before it is written in the body, and written in it, is carried; the body is walked once per carried
 register with fixed latency classes (int ALU, mov, lea, shift, logic 1; multiply 3; FP and FMA 4; a load on the chain +4;
@@ -155,6 +156,16 @@ not yet on a phone recording of a new kernel. What the cause rule cannot see:
 - A loop over 4096 rows is not walked, and an indirect jump ends no loop.
 - `fe` without a ground-truth probe: no committed kernel is front-end bound by construction, so the `fe` rows are a counter reading, not a
   verified cause.
+
+Recording and devices:
+
+- OnePlus: `chase` reads `dep`, not `mem`. `raw-stall-backend-mem` reads 0.0 % on that phone, so only bus reads count, about 7
+  samples per 0.5 s at period 1000000, under the 10-sample floor. Not fixed: no phone was attached to prove a shorter period.
+- The `bw` step of `check-live.sh` compares two timings taken apart; on a loaded desktop it failed 2 of 3 runs (load 20 to 31).
+- Fire TV Stick and Xiaomi: the live gate and automatic sizing are UNVERIFIED (absent).
+- `merge` refuses recordings of another binary or other periods; an auto-sized recording needs an explicit `CW_DIV` to merge.
+- Phone `elapsed_us` includes the process start (simpleperf total test time).
+- Disassembly is by sampled symbol range; a stripped library with samples next to a section boundary takes the whole-file pass.
 
 ## For coding agents
 

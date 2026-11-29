@@ -9,8 +9,8 @@ A Mojo analyzer reads the files and knows nothing about devices, so CI runs it o
 corewait            bash: device table, record, pick, merge, stat, bw, jit, build; hands show/diff/budget on
 src/corewait.mojo   analyzer: show, diff, budget (built to build/corewait-an on first use)
 src/gui.mojo        show --gui window (imkit), built to build/corewait-gui only when imkit is next to the repo
-probes/             cwprobe.mojo (4 kernels) + kgen_shim.c (no Mojo runtime on a phone); cwprobe32.c, the
-                    same four kernels in C for the 32-bit Fire TV Stick (Mojo has no ARM32 target)
+probes/             cwprobe.mojo (5 kernels) + kgen_shim.c (no Mojo runtime on a phone); cwprobe32.c, the
+                    same five kernels in C for the 32-bit Fire TV Stick (Mojo has no ARM32 target)
 fixtures/           committed recordings; fixtures/golden/ holds the frozen tables
 check.sh            CPU-only gate on those fixtures
 libexec/corewait-lines   `corewait lines`: show rows joined to llvm-symbolizer line info (OUT/lines.tsv); checks/lines.sh gates it
@@ -33,6 +33,10 @@ back to the nearest preceding load, and branch-miss events to the nearest preced
 (`--k`, default 4; `--k 0` turns it off). Then, first match wins: `mem`, `branch`, `dep`, `fe`, `busy`. An
 event counts for a row only with 10 samples and at least half as large a share of the event as of the
 cycles. A row below that gets no cause from the event, and `show` warns when the selected cycles are under 200 samples.
+`mem` also needs one memory event per 2500 cycles of the row: a miss waits at most about 500 cycles (DRAM), so fewer
+events cannot explain a fifth of the row. The lowest frozen `mem` row has 2.0e-3 events per cycle (desktop chase, DRAM
+fills); a 1 MB branch table at load 50 had 1.3e-4 (`fixtures/lcd/l2branchy`). A `nop` with a memory operand (loop
+padding) is no load, so the skid rule never moves cycles onto it.
 
 `dep` is a property of a loop, not of a row pair. A register is read where the stall shows, so "this row
 reads what a row just before it wrote" is true of any code and says nothing about waiting. What stalls a core
