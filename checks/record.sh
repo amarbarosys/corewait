@@ -12,7 +12,7 @@ step() { local m; if m=$("$2" 2>&1); then echo "ok $1${m:+: $m}"; else bad "$1" 
 live() { if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip $1: CW_NO_RECORD=1"; else step "$@"; fi; }
 probe=build/cwprobe-desktop
 # the PMU is shared: another profiler session on the box can make one perf record fail, so retry once
-rec() { ./corewait record "$@" || { sleep 3; ./corewait record "$@"; }; }
+rec() { { ./corewait record "$@" 2> .work/rec.err && cat .work/rec.err >&2; } || { sleep 3; ./corewait record "$@"; }; }
 # the cause table of function FN in OUT: "cause cycles share" lines
 causes() { ./corewait show "$1" --causes --fn "$2" | gawk '$1 ~ /^(mem|fe|dep|branch|busy)$/'; }
 top_of() { causes "$1" "$2" | gawk '$3 + 0 > best { best = $3 + 0; got = $1 } END { print got }'; }
@@ -102,15 +102,17 @@ auto_warn() {  # --no-stat never runs the program again
 # F. fast disassembly equals the whole-file pass byte for byte and is faster
 secs() { local t; t=$( { /usr/bin/time -f %e "$@" > /dev/null; } 2>&1 ) || return 1; echo "$t"; }
 same_dump() {  # OUT LIB: the full pass is the oracle; prints "fast-secs full-secs"
-    local out=$1 lib=$2 tf tq sh=$PWD/.work/shim nf nr   # the shim logs every llvm-objdump call: the ranged pass passes --start-address, the full pass does not
-    mkdir -p "$sh"; printf '#!/bin/sh\necho "$@" >> "$CW_SHIM_LOG"\nexec %s "$@"\n' "$(command -v llvm-objdump)" > "$sh/llvm-objdump"; chmod +x "$sh/llvm-objdump"
+    local out=$1 lib=$2 tf tq sh=$PWD/.work/shim nf nr   # the shim logs every llvm-objdump and objdump call: the ranged pass passes --start-address, the full pass does not
+    mkdir -p "$sh"; for t in llvm-objdump objdump; do printf '#!/bin/sh\necho "$@" >> "$CW_SHIM_LOG"\nexec %s "$@"\n' "$(command -v $t)" > "$sh/$t"; chmod +x "$sh/$t"; done
     rm -f .work/shim.full .work/shim.fast
     tf=$(PATH=$sh:$PATH CW_SHIM_LOG=$PWD/.work/shim.full CW_OBJDUMP=full secs ./corewait pick "$out" "$lib") || return 1; cp "$out/objdump.txt" .work/full.txt
     tq=$(PATH=$sh:$PATH CW_SHIM_LOG=$PWD/.work/shim.fast secs ./corewait pick "$out" "$lib") || return 1
     nf=$(grep -c -v -e --start-address .work/shim.full || true); nr=$(grep -c -e --start-address .work/shim.fast || true)
-    [ "$nf" -ge 1 ] || { echo "CW_OBJDUMP=full made no whole-file llvm-objdump call"; return 1; }
-    [ "$nr" -ge 1 ] || { echo "$lib: the pick made no ranged llvm-objdump call"; return 1; }
-    ! grep -q -v -e --start-address .work/shim.fast || { echo "$lib: the pick also made a whole-file llvm-objdump call: $(grep -v -e --start-address .work/shim.fast | head -1)"; return 1; }
+    [ "$nf" -ge 1 ] || { echo "CW_OBJDUMP=full made no whole-file disassembler call"; return 1; }
+    if [ -n "${CW_WANT_RANGED:-}" ]; then   # a stripped library with samples past its last export takes the whole-file pass: only the probe is held to the ranged path
+        [ "$nr" -ge 1 ] || { echo "$lib: the pick made no ranged disassembler call"; return 1; }
+        ! grep -q -v -e --start-address .work/shim.fast || { echo "$lib: the pick also made a whole-file disassembler call: $(grep -v -e --start-address .work/shim.fast | head -1)"; return 1; }
+    fi
     cmp -s "$out/objdump.txt" .work/full.txt || { echo "$lib: ranged objdump.txt differs from the full pass ($(wc -c < "$out/objdump.txt") vs $(wc -c < .work/full.txt) bytes)"; return 1; }
     echo "$tq $tf"
 }
@@ -130,7 +132,7 @@ PY
 }
 dump_probe() {
     rm -rf .work/ck-dp; rec desktop .work/ck-dp -- $probe chase > /dev/null || return 1
-    local r; r=$(same_dump .work/ck-dp "$probe") || { echo "$r"; return 1; }
+    local r; r=$(CW_WANT_RANGED=1 same_dump .work/ck-dp "$probe") || { echo "$r"; return 1; }
     echo "cwprobe pick ${r% *} s, full ${r#* } s, same bytes"
 }
 dump_llvm() {
