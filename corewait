@@ -15,7 +15,7 @@
 # corewait stat DEV OUT                         OUT/stat.tsv again from OUT/stat.raw
 # BINARY is a host ELF, unstripped; on a remote device it is pushed to the device work dir first.
 # samples.tsv: event TAB dso TAB vaddr TAB count   event in cycles|mem|fe|br, vaddr as objdump prints it, count in raw events
-# stat.tsv:    name TAB count                      cycles instructions slots fe be be_mem ret bad time_us (slots = issue slots, or cycles), note, p_ROLE
+# stat.tsv:    name TAB count                      cycles instructions slots fe be be_mem ret bad time_us elapsed_us (wall time, time_us is task-clock summed over threads) (slots = issue slots, or cycles), note, p_ROLE
 set -euo pipefail
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)  # resolve the iTools symlink: build/ and pixi.toml live in the repo
 fail() { echo "FAIL $1: $2" >&2; exit 1; }
@@ -44,8 +44,8 @@ sample_events() { case "$1" in
 esac; }
 # role=event of the whole-run stat pass; slots=, issued= and rec= (topdown) derive bad and be, else slots = cycles * slots-per-cycle
 stat_events() { case "$1" in
-    desktop) echo "6 cycles=ls_not_halted_cyc instructions=instructions be=de_no_dispatch_per_slot.backend_stalls fe=de_no_dispatch_per_slot.no_ops_from_frontend ret=ex_ret_ops time_ms=task-clock" ;;
-    laptop)  echo "4 cycles=cycles instructions=instructions ret=topdown-slots-retired issued=topdown-slots-issued rec=topdown-recovery-bubbles ; fe=topdown-fetch-bubbles time_ms=task-clock" ;;
+    desktop) echo "6 cycles=ls_not_halted_cyc instructions=instructions be=de_no_dispatch_per_slot.backend_stalls fe=de_no_dispatch_per_slot.no_ops_from_frontend ret=ex_ret_ops time_ms=task-clock ; elapsed_ns=duration_time" ;;   # duration_time reads 0 next to other events (perf 7.3): a pass of its own
+    laptop)  echo "4 cycles=cycles instructions=instructions ret=topdown-slots-retired issued=topdown-slots-issued rec=topdown-recovery-bubbles ; fe=topdown-fetch-bubbles time_ms=task-clock ; elapsed_ns=duration_time" ;;
     *)       echo "1 cycles=cpu-cycles instructions=instructions be=raw-stall-backend fe=raw-stall-frontend be_mem=raw-stall-backend-mem" ;;   # time from simpleperf's "Total test time" line: task-clock:u is refused on some phones
 esac; }
 stat_note() { case "$1" in
@@ -164,10 +164,12 @@ objdump_of() {
 # OUT/stat.tsv from the stat pass's csv ($1 = column holding the event name)
 stat_tsv() {
     local dev=$1 out=$2 col=$3 w tbl; read -r w tbl <<<"$(stat_events "$dev")"
-    gawk -F, -v tbl="$tbl" -v w="$w" -v col="$col" 'BEGIN { n = split(tbl, a, " "); for (i = 1; i <= n; i++) { split(a[i], kv, "="); role[kv[2] ":u"] = kv[1] } }
+    gawk -F, -v tbl="$tbl" -v w="$w" -v col="$col" 'BEGIN { n = split(tbl, a, " "); for (i = 1; i <= n; i++) { split(a[i], kv, "="); role[kv[2] ":u"] = kv[1]; role[kv[2]] = kv[1] } }   # duration_time takes no :u
         $col in role && $1 ~ /^[0-9.]+$/ { v[role[$col]] = $1 }   # "<not counted>", "<not supported>": the role stays out
         /^Total test time/ { v["time_ms"] = $2 * 1000 }
         END { v["time_us"] = int(v["time_ms"] * 1000); delete v["time_ms"]
+              # wall time of the program: perf stat duration_time, simpleperf total test time
+              if ("elapsed_ns" in v) { if (v["elapsed_ns"] > 0) v["elapsed_us"] = int(v["elapsed_ns"] / 1000); delete v["elapsed_ns"] } else if (v["time_us"] > 0 && col == 2) v["elapsed_us"] = v["time_us"]
               if (!("slots" in v)) v["slots"] = v["cycles"] * w
               if ("issued" in v && "ret" in v && "rec" in v) { v["bad"] = v["issued"] - v["ret"] + v["rec"]; if ("fe" in v) v["be"] = v["slots"] - v["fe"] - v["ret"] - v["bad"] }
               else if (!("ret" in v) && "fe" in v && "be" in v) v["ret"] = v["slots"] - v["fe"] - v["be"]
@@ -194,6 +196,7 @@ record_perf() {
     dsh "$how" "$target" "rm -f $rwd/stat.raw; touch $rwd/stat.raw"   # one perf stat pass per ";" group: more events than counters would multiplex and skew the shares
     [ -n "$nostat" ] || for spec in $tbl ";"; do
         if [ "$spec" = ";" ]; then dsh "$how" "$target" "perf stat -x, --append -o $rwd/stat.raw $st -- $cmd" > /dev/null 2>&1 || fail record "perf stat"; st=""
+        elif [ "${spec#*=}" = duration_time ]; then st="$st -e duration_time"
         else st="$st -e ${spec#*=}:u"; fi
     done
     [ "$how" = local ] || get "$how" "$target" "$DWD" "$out" perf.data stat.raw
