@@ -31,7 +31,20 @@ A sample lands a few instructions after the one that stalled. The cycles and mem
 back to the nearest preceding load, and branch-miss events to the nearest preceding branch, up to K rows
 (`--k`, default 4; `--k 0` turns it off). Then, first match wins: `mem`, `branch`, `dep`, `fe`, `busy`. An
 event counts for a row only with 10 samples and at least half as large a share of the event as of the
-cycles. A row below that gets no cause from the event.
+cycles. A row below that gets no cause from the event, and `show` warns when the selected cycles are under 200 samples.
+
+`dep` is a property of a loop, not of a row pair. A register is read where the stall shows, so "this row
+reads what a row just before it wrote" is true of any code and says nothing about waiting. What stalls a core
+is a chain of long-latency operations carried from one iteration to the next. The analyzer finds the loops
+(a branch row whose target is at or before its own address, in the same function), takes the registers a body
+reads before it writes and also writes (carried), and walks the body once per carried register with fixed latency classes:
+int ALU, mov, lea, shift, logic 1; multiply 3; FP and FMA 4; divide and square root 15; a load whose address is on the
+chain +4; a call clears every latency. A loop is latency-bound when its longest chain is at least 2 and above a quarter of
+its body rows; every row whose innermost loop is latency-bound is `dep`, load rows included. Registers are compared by
+canonical id (`rax`/`eax`/`ax`/`al`, `x0`/`w0`, `v0`/`q0`/`d0`/`s0`/`xmm0`/`ymm0`/`zmm0`). A form that reads its destination
+(x86 two-operand, `vfmadd`, `vpdp*`, `vpmadd52*`, `vpternlog*`; AArch64 `fmla`, `mla`, `sdot`, `bsl`, `movk`, `ins` and kin) puts
+the destination among its reads, which is how an accumulator becomes a carried register. What it misses is listed in the README
+under Limits.
 
 ## Memory model
 
@@ -62,5 +75,8 @@ cycles. A row below that gets no cause from the event.
 
 - **Reading `objdump.txt` whole.** A 1.1 GB file made `diff` take 36 s and 5.7 GB, and then refuse.
   Chunked reading and the line cap give 4.5 s and 59 MB.
+- **`dep` from a 3-row register window.** Any row that used a result computed a row or two before read `dep`: a popcnt
+  loop at ipc 4.57 was `dep` 99.9 %, while a scalar FP sum at ipc 0.46 read `busy` 87.7 %. A loop-carried latency chain
+  separates the two.
 - **A cause from the sampled row alone.** A sample lands after the load, so the load row looks innocent.
   The skid rule moves the cycles back to the load.
