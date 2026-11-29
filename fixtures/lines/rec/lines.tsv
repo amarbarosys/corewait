@@ -1,0 +1,84 @@
+12e0	./kernel.c:28	fill
+12e8	./kernel.c:28	fill
+12ea	./kernel.c:28	fill
+12f2	./kernel.c:28	fill
+12fa	./kernel.c:28	fill
+1302	./kernel.c:28	fill
+130a	./kernel.c:28	fill
+1312	./kernel.c:0	fill
+1320	./kernel.c:30	fill
+1324	./kernel.c:30	fill
+1328	./kernel.c:30	fill
+132c	./kernel.c:30	fill
+1331	./kernel.c:30	fill
+1335	./kernel.c:30	fill
+133a	./kernel.c:30	fill
+133e	./kernel.c:30	fill
+1342	./kernel.c:30	fill
+1346	./kernel.c:30	fill
+134a	./kernel.c:30	fill
+134e	./kernel.c:30	fill
+1352	./kernel.c:30	fill
+1357	./kernel.c:30	fill
+135d	./kernel.c:30	fill
+1361	./kernel.c:30	fill
+1365	./kernel.c:30	fill
+136b	./kernel.c:30	fill
+136d	./kernel.c:0	fill
+1377	./kernel.c:0	fill
+1379	./kernel.c:0	fill
+1380	./kernel.c:31	fill
+1383	./kernel.c:31	fill
+1387	./kernel.c:31	fill
+138a	./kernel.c:31	fill
+138d	./kernel.c:31	fill
+1391	./kernel.c:31	fill
+1394	./kernel.c:31	fill
+1397	./kernel.c:31	fill
+139b	./kernel.c:31	fill
+139e	./kernel.c:31	fill
+13a1	./kernel.c:31	fill
+13a4	./kernel.c:31	fill
+13a8	./kernel.c:31	fill
+13ab	./kernel.c:31	fill
+13ae	./kernel.c:31	fill
+13b2	./kernel.c:31	fill
+13b5	./kernel.c:31	fill
+13b8	./kernel.c:31	fill
+13bc	./kernel.c:31	fill
+13bf	./kernel.c:31	fill
+13c3	./kernel.c:31	fill
+13c7	./kernel.c:31	fill
+13cd	./kernel.c:31	fill
+13cf	./kernel.c:32	fill
+13d0	./kernel.c:24	work
+13d2	./kernel.c:24	work
+13d7	./kernel.c:24	work
+13dc	./kernel.c:0	chase < work
+13e0	./kernel.c:13	chase < work
+13e4	./kernel.c:13	chase < work
+13e8	./kernel.c:13	chase < work
+13ec	./kernel.c:13	chase < work
+13f0	./kernel.c:13	chase < work
+13f4	./kernel.c:13	chase < work
+13f8	./kernel.c:13	chase < work
+13fc	./kernel.c:13	chase < work
+1400	./kernel.c:12	chase < work
+1404	./kernel.c:12	chase < work
+1406	./kernel.c:25	work
+1409	./kernel.c:0	work
+140b	./kernel.c:0	work
+140d	./kernel.c:0	flip < work
+1410	./kernel.c:19	flip < work
+1413	./kernel.c:19	flip < work
+1417	./kernel.c:19	flip < work
+141a	./kernel.c:18	flip < work
+141d	./kernel.c:18	flip < work
+1424	./kernel.c:18	flip < work
+1426	./kernel.c:19	flip < work
+142a	./kernel.c:19	flip < work
+142d	./kernel.c:19	flip < work
+142f	./kernel.c:19	flip < work
+1433	./kernel.c:19	flip < work
+1436	./kernel.c:19	flip < work
+1438	./kernel.c:25	work

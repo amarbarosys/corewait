@@ -1,0 +1,6 @@
+device	desktop
+binary	kernel
+sha256	bdb5c6384d2e5b0c4a45b47d6db328e22ac67dc28644e658b5a078ad793169f3
+command	.work/kernel 
+hostbin	.work/kernel
+date	2026-11-29T00:57:36+01:00

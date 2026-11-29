@@ -1,0 +1,90 @@
+00000000000012e0 <fill>:
+    12e0:      	movdqa	xmm0, xmmword ptr [rip + 0xd28] # 0x2010 <_IO_stdin_used+0x10>
+    12e8:      	xor	eax, eax
+    12ea:      	movdqa	xmm1, xmmword ptr [rip + 0xd2e] # 0x2020 <_IO_stdin_used+0x20>
+    12f2:      	movdqa	xmm2, xmmword ptr [rip + 0xd36] # 0x2030 <_IO_stdin_used+0x30>
+    12fa:      	movdqa	xmm3, xmmword ptr [rip + 0xd3e] # 0x2040 <_IO_stdin_used+0x40>
+    1302:      	movdqa	xmm4, xmmword ptr [rip + 0xd46] # 0x2050 <_IO_stdin_used+0x50>
+    130a:      	movdqa	xmm5, xmmword ptr [rip + 0xd4e] # 0x2060 <_IO_stdin_used+0x60>
+    1312:      	nop	word ptr cs:[rax + rax]
+    1320:      	movdqa	xmm6, xmm0
+    1324:      	pmuludq	xmm6, xmm1
+    1328:      	movdqa	xmm7, xmm0
+    132c:      	psrlq	xmm7, 0x20
+    1331:      	pmuludq	xmm7, xmm1
+    1335:      	psllq	xmm7, 0x20
+    133a:      	paddq	xmm7, xmm6
+    133e:      	movdqa	xmm6, xmm7
+    1342:      	paddq	xmm6, xmm2
+    1346:      	paddq	xmm7, xmm3
+    134a:      	pand	xmm6, xmm4
+    134e:      	pand	xmm7, xmm4
+    1352:      	movdqu	xmmword ptr [rdi + 8*rax], xmm6
+    1357:      	movdqu	xmmword ptr [rdi + 8*rax + 0x10], xmm7
+    135d:      	add	rax, 0x4
+    1361:      	paddq	xmm0, xmm5
+    1365:      	cmp	rax, 0x4000000
+    136b:      	jne	0x1320 <fill+0x40>
+    136d:      	movabs	rcx, 0x139408dcbbf7a44
+    1377:      	xor	eax, eax
+    1379:      	nop	dword ptr [rax]
+    1380:      	mov	rdx, rcx
+    1383:      	shl	rdx, 0xd
+    1387:      	xor	rdx, rcx
+    138a:      	mov	rcx, rdx
+    138d:      	shr	rcx, 0x7
+    1391:      	xor	rcx, rdx
+    1394:      	mov	rdx, rcx
+    1397:      	shl	rdx, 0x11
+    139b:      	xor	rdx, rcx
+    139e:      	mov	byte ptr [rsi + rax], cl
+    13a1:      	mov	rcx, rdx
+    13a4:      	shl	rcx, 0xd
+    13a8:      	xor	rcx, rdx
+    13ab:      	mov	rdx, rcx
+    13ae:      	shr	rdx, 0x7
+    13b2:      	xor	rdx, rcx
+    13b5:      	mov	rcx, rdx
+    13b8:      	shl	rcx, 0x11
+    13bc:      	xor	rcx, rdx
+    13bf:      	mov	byte ptr [rsi + rax + 0x1], dl
+    13c3:      	add	rax, 0x2
+    13c7:      	cmp	rax, 0x1000000
+    13cd:      	jne	0x1380 <fill+0xa0>
+    13cf:      	ret
+
+00000000000013d0 <work>:
+    13d0:      	mov	eax, edx
+    13d2:      	and	eax, 0x3ffffff
+    13d7:      	mov	ecx, 0x100000
+    13dc:      	nop	dword ptr [rax]
+    13e0:      	mov	rax, qword ptr [rdi + 8*rax]
+    13e4:      	mov	rax, qword ptr [rdi + 8*rax]
+    13e8:      	mov	rax, qword ptr [rdi + 8*rax]
+    13ec:      	mov	rax, qword ptr [rdi + 8*rax]
+    13f0:      	mov	rax, qword ptr [rdi + 8*rax]
+    13f4:      	mov	rax, qword ptr [rdi + 8*rax]
+    13f8:      	mov	rax, qword ptr [rdi + 8*rax]
+    13fc:      	mov	rax, qword ptr [rdi + 8*rax]
+    1400:      	add	rcx, -0x8
+    1404:      	jne	0x13e0 <work+0x10>
+    1406:      	xor	rax, rdx
+    1409:      	xor	ecx, ecx
+    140b:      	jmp	0x1426 <work+0x56>
+    140d:      	nop	dword ptr [rax]
+    1410:      	mov	rdx, rax
+    1413:      	shr	rdx, 0x3
+    1417:      	xor	rax, rdx
+    141a:      	inc	rcx
+    141d:      	cmp	rcx, 0x1000000
+    1424:      	je	0x1438 <work+0x68>
+    1426:      	movzx	edx, byte ptr [rsi + rcx]
+    142a:      	test	dl, 0x1
+    142d:      	je	0x1410 <work+0x40>
+    142f:      	lea	rax, [rax + 2*rax]
+    1433:      	inc	rax
+    1436:      	jmp	0x141a <work+0x4a>
+    1438:      	ret
+
+Disassembly of section .fini:
+

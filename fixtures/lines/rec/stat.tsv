@@ -1,0 +1,14 @@
+be	6378333702
+cycles	3318271886
+fe	3253682217
+instructions	1104439372
+ret	1026758394
+slots	19909631316
+time_us	895470
+note	Zen 4 de_no_dispatch_per_slot and ex_ret_ops over 6 slots per cycle, the PipelineL1 events
+p_cycles	1000000
+p_mem	10000
+p_fe	1000
+p_br	10000
+energy_uj	55735734
+wall_us	821693
