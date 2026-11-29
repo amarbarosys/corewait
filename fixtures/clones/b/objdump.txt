@@ -1,0 +1,25 @@
+0000000000001000 <hot.constprop.7>:
+    1000:      	add	rax, 0x1
+    1004:      	imul	rcx, rax, 0x3
+    1008:      	ret
+
+0000000000001040 <scan.llvm.99>:
+    1040:      	add	rax, 0x1
+    1044:      	imul	rcx, rax, 0x3
+    1048:      	ret
+
+0000000000001080 <tail.cold.5>:
+    1080:      	add	rax, 0x1
+    1084:      	imul	rcx, rax, 0x3
+    1088:      	ret
+
+00000000000010c0 <mix.isra.8.part.9>:
+    10c0:      	add	rax, 0x1
+    10c4:      	imul	rcx, rax, 0x3
+    10c8:      	ret
+
+0000000000001100 <lto.lto_priv.6>:
+    1100:      	add	rax, 0x1
+    1104:      	imul	rcx, rax, 0x3
+    1108:      	ret
+

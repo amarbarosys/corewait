@@ -640,10 +640,33 @@ def spct(a: Int, b: Int) -> String:
     return ("+" if b >= a else "-") + pct(abs(b - a), a)
 
 
-def fn_rows(an: Analysis, name: String) -> List[Int]:
+def norm_name(n: String) -> String:
+    """A function name as two builds of one source agree on it: `.llvm.<digits>` removed; `.constprop.N`, `.isra.N`, `.part.N`,
+    `.lto_priv.N` and `.cold.N` lose the number (the compiler counts the clones per build)."""
+    var b = n.as_bytes()
+    var out = String("")
+    var i = 0
+    while i < len(b):
+        var hit = False
+        if b[i] == 46:
+            for w in ["llvm", "constprop", "isra", "part", "lto_priv", "cold"]:
+                var e = i + 1 + w.byte_length()
+                if not hit and n.byte_length() > e + 1 and String(n[byte = i + 1 : e]) == w and b[e] == 46 and b[e + 1] >= 48 and b[e + 1] <= 57:
+                    hit = True
+                    out += "" if w == "llvm" else "." + w
+                    i = e + 1
+                    while i < len(b) and b[i] >= 48 and b[i] <= 57:
+                        i += 1
+        if not hit:
+            out += String(chr(Int(b[i])))
+            i += 1
+    return out
+
+
+def fn_rows(an: Analysis, names: List[String], name: String) -> List[Int]:
     var rows = List[Int]()
     for i in range(len(an.ins)):
-        if an.fns[an.ins[i].func] == name:
+        if names[an.ins[i].func] == name:
             rows.append(i)
     return rows^
 
@@ -758,17 +781,23 @@ def diff(a: Analysis, b: Analysis, top: Int) raises:
         ta += r.cyc
     for r in b.ins:
         tb += r.cyc
+    var na = List[String]()  # names with the per-build clone numbers cut: show keeps the raw ones
+    var nb = List[String]()
+    for f in a.fns:
+        na.append(norm_name(f))
+    for f in b.fns:
+        nb.append(norm_name(f))
     for fa in range(len(a.fns)):
         var again = False  # one name, many instantiations (Mojo's are cut at "("): fn_rows already took them all
         for q in range(fa):
-            again = again or a.fns[q] == a.fns[fa]
+            again = again or na[q] == na[fa]
         if again:
             continue
-        var ra = fn_rows(a, a.fns[fa])
+        var ra = fn_rows(a, na, na[fa])
         var rb = List[Int]()
         for fb in range(len(b.fns)):
-            if b.fns[fb] == a.fns[fa]:
-                rb = fn_rows(b, b.fns[fb])
+            if nb[fb] == na[fa]:
+                rb = fn_rows(b, nb, nb[fb])
         var ka = List[String]()
         var kb = List[String]()
         for r in ra:
@@ -788,9 +817,11 @@ def diff(a: Analysis, b: Analysis, top: Int) raises:
     for fb in range(len(b.fns)):  # functions only B has
         var found = False
         for fa in range(len(a.fns)):
-            found = found or a.fns[fa] == b.fns[fb]
+            found = found or na[fa] == nb[fb]
+        for q in range(fb):  # clones of one function: their rows are taken once
+            found = found or nb[q] == nb[fb]
         if not found:
-            for r in fn_rows(b, b.fns[fb]):
+            for r in fn_rows(b, nb, nb[fb]):
                 d_row += [-1, r, b.ins[r].cyc]
     var keys = List[UInt128]()
     for e in range(len(d_row) // 3):

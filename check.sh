@@ -264,6 +264,12 @@ echo "ok 14c fn table: sorted hottest first, cut at --top with a more line"
 ./corewait show fixtures/energy --hashes 1000 | grepq -q ', 1\.235 mJ/hash (1000 hashes)$' \
     || fail energy "mJ/hash is not 3 decimals: $(./corewait show fixtures/energy --hashes 1000 | grep '^energy:')"
 echo "ok 14d sol uses elapsed_us and runs, mJ/hash has 3 decimals"
+# 14e. diff keys functions on a normalized name: the clone numbers a build counts (.llvm.N removed; .constprop.N .isra.N .part.N
+#      .lto_priv.N .cold.N lose N) do not make every row gone plus new; show keeps the raw names
+./corewait diff fixtures/clones/a fixtures/clones/b > .work/diff-clones.txt
+head -1 .work/diff-clones.txt | grepq -q 'rows changed 0$' || fail diff "clone suffixes diff as changed rows: $(head -1 .work/diff-clones.txt)"
+./corewait show fixtures/clones/b --fn scan --top 1 | grepq -q 'scan\.llvm\.99' || fail diff "show lost the raw function name"
+echo "ok 14e diff: clone suffixes do not change a function's name, show keeps the raw name"
 # 15. bw cleans up when interrupted: no stream waiter may outlive it (a leftover holds the binary, next upload fails)
 # needs the desktop probe (clang), like the record step: CW_NO_RECORD skips it
 if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; hook; echo "ALL OK"; exit 0; fi
