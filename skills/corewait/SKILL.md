@@ -70,9 +70,10 @@ again, `diff`, then write a budget file for CI.
 - **Phones.** The binary must be built for the phone. `./corewait build DEV` builds the probe only.
   `record` and `bw` lock the phone, so two runs never overlap.
 - **Receipt.** A claim names the device, the OUT path, the `diff` header line and the commit measured.
-- **Check the tool first** on a new device: `./check-live.sh DEV` records four probes with a known cause each.
+- **Check the tool first** on a new device: `./check-live.sh DEV` records five probes (chase, stream, fmachain, branchy, busy) with a known cause each; `all` runs the six devices.
 - `FAIL input: no objdump.txt in OUT` means OUT is not a recording: record again.
   `FAIL show: no samples in the selected functions` means a wrong `--fn` or a too short run.
+- **Source lines.** `./corewait lines OUT [--top N] [--fn SYMBOL] [--file SRC]` names the hot lines and inlined functions; it needs a binary built with `cc -g` or `mojo build -g1`, the recorded one (sha256), and counts a skid-moved row on its load's line.
 
 ## Gate
 
