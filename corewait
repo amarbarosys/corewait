@@ -2,6 +2,8 @@
 # corewait record DEV OUT [--dso LIB|auto] [--no-stat] [--pid PID] -- [K=V ...] BINARY [ARGS...]   run BINARY (K=V: its environment) under the device's profiler, write OUT/{samples,stat}.tsv + objdump.txt + meta.txt
 #   --dso reports one loaded library of a host process (auto: the one with the most cycles; a non-ELF BINARY implies it), OUT/dsos.tsv ranks them all
 #   --no-stat skips the second run of the program; --pid samples a running process while BINARY (`sleep 60`) runs, implies --dso auto --no-stat. perf devices only
+#   a run with under 1000 cycles samples is sized: CW_DIV divides the periods, else the command repeats in one profiler session (stat.tsv: p_* used, runs R; counts are totals);
+#   an explicit CW_DIV or CW_AUTO=0 turns that off; with --no-stat or --pid it only warns
 # corewait pick OUT LIB|auto                    report another library of OUT/perf.data, without a new run
 # corewait show OUT [BINARY] [--top N] [--causes] [--fn SYMBOL] [--k K] [--bytes B --bw GBPS] [--hashes N] [--gui]
 #   --causes: cause table only; --fn: substring match; --bytes/--bw: speed-of-light line; --gui: window (build/corewait-gui, needs mojo-imkit next to this repo)
@@ -15,7 +17,7 @@
 # corewait stat DEV OUT                         OUT/stat.tsv again from OUT/stat.raw
 # BINARY is a host ELF, unstripped; on a remote device it is pushed to the device work dir first.
 # samples.tsv: event TAB dso TAB vaddr TAB count   event in cycles|mem|fe|br, vaddr as objdump prints it, count in raw events
-# stat.tsv:    name TAB count                      cycles instructions slots fe be be_mem ret bad time_us elapsed_us (wall time, time_us is task-clock summed over threads) (slots = issue slots, or cycles), note, p_ROLE
+# stat.tsv:    name TAB count                      cycles instructions slots fe be be_mem ret bad time_us elapsed_us runs (wall time; time_us is task-clock summed over threads; counts are totals over runs) (slots = issue slots, or cycles), note, p_ROLE
 set -euo pipefail
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)  # resolve the iTools symlink: build/ and pixi.toml live in the repo
 fail() { echo "FAIL $1: $2" >&2; exit 1; }
@@ -132,12 +134,26 @@ record() {
     fi
     [ -n "$envs" ] && cmd="env $envs$cmd"
     cmd="$(pin_prefix "$how" "$target" "$pin") $cmd"; cmd=${cmd# }
-    "record_$kind" "$dev" "$out" "$how" "$target" "$cmd" "$name" "$(printf %q "$rwd")" "$bin"
-    if [ "$kind" = perf ]; then
-        dsos_of "$out"
-        if [ -n "$dso" ]; then bin=$(dso_path "$out" "$dso"); name=$(basename "$bin"); perf_samples "$out" "$name" "$bin" "$bin"
-        else perf_samples "$out" "$name" "$bin" ""; fi
-    fi
+    # a run with under 1000 cycles samples is too short to read: unless CW_DIV is given or CW_AUTO=0, record again with a divisor
+    # and, when that is not enough, the command repeated in one profiler session (stat.tsv counts are then totals over `runs`)
+    local bin0=$bin name0=$name cmd0=$cmd runs=1 S="" plan=""
+    while :; do
+        "record_$kind" "$dev" "$out" "$how" "$target" "$cmd" "$name0" "$(printf %q "$rwd")" "$bin0"
+        bin=$bin0; name=$name0
+        if [ "$kind" = perf ]; then
+            dsos_of "$out"
+            if [ -n "$dso" ]; then bin=$(dso_path "$out" "$dso"); name=$(basename "$bin"); perf_samples "$out" "$name" "$bin" "$bin"
+            else perf_samples "$out" "$name" "$bin" ""; fi
+        fi
+        [ -z "$plan" ] && [ -z "${CW_DIV:-}" ] && [ "${CW_AUTO:-1}" != 0 ] || break
+        S=$(cycle_samples "$out"); [ "$S" -ge 1000 ] && break
+        if [ -n "$nostat" ]; then echo "WARN record: $S cycles samples, try CW_DIV=$(((1000 + S - 1) / (S > 0 ? S : 1)))" >&2; break; fi
+        plan=$(auto_plan "$S" "$(gawk -F'\t' '$1 == "elapsed_us" { e = $2 } $1 == "time_us" { t = $2 } END { print (e > 0 ? e : t + 0) }' "$out/stat.tsv")" "$(gawk -F'\t' '$1 == "p_cycles" { print $2 }' "$out/stat.tsv")")
+        read -r CW_DIV runs <<<"$plan"
+        [ "$runs" -le 1 ] || cmd="sh -c $(printf %q "for i in \$(seq $runs); do $cmd0; done")"
+        echo "auto: CW_DIV=$CW_DIV, $runs runs (first run: $S cycles samples)"
+    done
+    [ "$runs" -le 1 ] || printf "runs\t%s\n" "$runs" >> "$out/stat.tsv"
     objdump_of "$bin" "$out"
     { echo "device	$dev"; echo "binary	$name"; echo "sha256	$(sha256sum "$bin" | cut -d' ' -f1)"
       echo "command	$cmd"; echo "hostbin	$(readlink -f "$bin")"; echo "date	$(date -Is)"; } > "$out/meta.txt"
@@ -230,6 +246,7 @@ record_perf() {
         if [ "${e#*=}" = "$e" ]; then ev="$ev -e '$e/period=$p,name=$role/u'"; else ev="$ev -e 'cpu/$e,period=$p,name=$role/u'"; fi
     done
     local e0 t0 e1 t1 rapl=/sys/class/powercap/intel-rapl:0/energy_uj
+    rm -f "$out/energy.tsv"   # a second pass of the same OUT must not keep the first one's
     [ "$how" = local ] && [ -r $rapl ] && { e0=$(cat $rapl); t0=$(date +%s%6N); }
     dsh "$how" "$target" "perf record -q -o $rwd/perf.data $ev ${pid:+-p $pid} -- $cmd" > "$out/run.txt" 2>&1 \
         || fail record "perf record: $(tail -3 "$out/run.txt")"
@@ -250,6 +267,15 @@ record_perf() {
     return 0
 }
 
+# cycles samples in OUT/samples.tsv (counts are raw events: samples times the period of stat.tsv)
+cycle_samples() { gawk -F'\t' 'FNR == NR { if ($1 == "p_cycles") p = $2; next } $1 == "cycles" { c += $4 } END { printf "%d\n", (p > 0 ? c / p : 0) }' "$1/stat.tsv" "$1/samples.tsv"; }
+# "DIV RUNS" for a run of S cycles samples in T microseconds at period P: the divisor that reaches 1000 samples at under about 20 kHz, else
+# that divisor and as many runs as reach 1000 (at most 10 s of them). T holds the start of the program, so the rate is also bounded by
+# the period: 250000 cycles is 20 kHz at 5 GHz (a divisor of 136 on a phone dropped a third of the samples)
+auto_plan() { gawk -v s="$1" -v t="$2" -v p="$3" 'BEGIN { if (s < 1) s = 1; if (t < 1) t = 1
+    nmax = int(20000 * t / 1e6 / s); if (nmax > int(p / 250000)) nmax = int(p / 250000); if (nmax < 1) nmax = 1; n = int((1000 + s - 1) / s); if (n > nmax) n = nmax
+    r = 1; if (s * n < 1000) { r = int((1000 + s * n - 1) / (s * n)); cap = int(10e6 / t); if (cap < 1) cap = 1; if (r > cap) r = cap }
+    print n, r }'; }
 # OUT/dsos.tsv: percent TAB cycles TAB path, hottest first, from OUT/perf.data
 dsos_of() {
     perf script -i "$1/perf.data" -F event,period,ip,dso 2> /dev/null | gawk -v OFS='\t' '
