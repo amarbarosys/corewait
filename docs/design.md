@@ -13,6 +13,7 @@ probes/             cwprobe.mojo (4 kernels) + kgen_shim.c (no Mojo runtime on a
                     same four kernels in C for the 32-bit Fire TV Stick (Mojo has no ARM32 target)
 fixtures/           committed recordings; fixtures/golden/ holds the frozen tables
 check.sh            CPU-only gate on those fixtures
+libexec/corewait-lines   `corewait lines`: show rows joined to llvm-symbolizer line info (OUT/lines.tsv); checks/lines.sh gates it
 ```
 
 ## Data flow

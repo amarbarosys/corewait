@@ -17,6 +17,7 @@ corewait stat DEV OUT
 corewait bw DEV
 corewait build DEV
 corewait attached DEV
+corewait lines OUT [--top N] [--fn SYMBOL] [--k K] [--file SRC]
 ```
 
 `DEV` is one of `desktop laptop xiaomi flip oneplus firestick` (table in `docs/DEVICES.md`). `OUT` is a
@@ -200,6 +201,28 @@ C twin of the probe, with the NDK's armv7a clang. The probe runs `chase`, `strea
 Exit 0 when the device answers, 3 when it is configured but not reachable (a wifi phone that dropped off).
 `desktop` always answers. Prints nothing.
 
+## lines
+
+`corewait lines OUT [--top N] [--fn SYMBOL] [--k K] [--file SRC]`
+
+Source view of a recording: runs `corewait show OUT --top 100000000 [--fn SYMBOL] [--k K]` and joins its rows (by shape only:
+hex address, `cyc%`, cycles, mem, fe, br, cause, text) to `OUT/lines.tsv`.
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--top N` | 10 | Rows of the `line` table and of the `inl` table. |
+| `--fn SYMBOL`, `--k K` | as `show` | Passed to `show`: the selection and the skid distance. |
+| `--file SRC` | off | Print SRC once with cyc% and the dominant cause in the margin, instead of the tables. Lines are matched by file name. |
+
+The first line prints the total and the number of source lines. `line` rows: `cyc% cycles cause mem% fe% dep% br% busy% file:line source`;
+`inl` rows: `cyc% cycles cause function` (the argument list of the function name is cut off). The line cycles add up to the
+`total` of `show --causes` for the same selection.
+
+`OUT/lines.tsv` (addr, file:line, inline chain innermost first joined with ` < `) is made on first use with `llvm-symbolizer
+--inlining --demangle` from `hostbin` of `meta.txt`, whose sha256 must equal `meta.txt`: otherwise `FAIL lines: BINARY changed since the
+record`. When no address has a file and line: `FAIL lines: no line info in BINARY (build with mojo build -g1 or cc -g)`, and no `lines.tsv`
+is left. Exit 1 on any failure. Step name in `FAIL` lines: `lines`. Output files: `OUT/lines.tsv`.
+
 ## Environment variables
 
 | Variable | Used by | Meaning |
@@ -222,5 +245,12 @@ A device that needs a variable and has none fails at once with `set CW_...`.
 
 - `check.sh`: CPU-only gate (`pixi run check`). `CW_NO_RECORD=1` skips the probe build and the record on
   this machine (it needs `perf` counters). `FREEZE=1` rewrites `fixtures/golden/`.
-- `check-live.sh DEV [freeze]`: records the four probes on a device and checks each top cause and `bw`
-  against the stream probe. `freeze` copies the recordings to `fixtures/DEV-PROBE/`.
+- `check-live.sh DEV|all [freeze]`: records the five probes (chase stream fmachain branchy busy) on a device and checks each top
+  cause and `bw` against the stream probe. `freeze` copies the recordings to `fixtures/DEV-PROBE/`, with a `meta.txt` whose
+  `hostbin` and `command` are relative to the repo. `all` loops over the six devices and prints one line each, `LIVE OK`,
+  `PENDING DEV: not attached, nothing checked` or `FAIL step`, into `.work/live-all.txt`; exit 1 only on a `FAIL`.
+  `CW_LIVE_PROBES="chase stream"` picks the probes (the `bw` check runs only when `stream` is in the list).
+  `CW_LIVE_PLAN=1` prints what would be rebuilt (the probe is rebuilt when its own sources are newer: `probes/cwprobe32.c` for
+  `firestick`, `probes/cwprobe.mojo` and `probes/kgen_shim.c` for the rest) and run, and touches no device.
+- `checks/*.sh`: one gate per feature, each `ok`/`skip` lines and `FAIL step: reason`. `checks/lines.sh`: `corewait lines` on
+  `fixtures/lines`, plus a live record on the desktop (skipped under `CW_NO_RECORD=1`).

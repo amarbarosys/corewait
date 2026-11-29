@@ -29,6 +29,9 @@ with a cause on every row. Devices and counters: `docs/DEVICES.md`.
 | Budget gate for CI | `corewait budget OUT FILE` | any recording; exit 1 on a breach; `dep` shares changed with the cause rule, re-measure old budgets |
 | Add repeated recordings of one binary | `corewait merge OUT DIR...` | any recordings of one binary and one set of periods (else `FAIL merge`); `CW_DIV=20` for a 40 ms kernel; `runs` summed |
 | Samples inside a dumped JIT buffer | `corewait jit OUT DUMP.txt` | x86-64 Linux, `RANDOMX_JITDUMP` style dump |
+| Live gate on every device | `./check-live.sh all` | desktop, laptop, flip, oneplus checked; xiaomi and firestick print PENDING while absent |
+| Hot source lines | `corewait lines OUT` | any recording of a binary with line tables (`cc -g`, `mojo build -g1`) |
+| Annotated source listing | `corewait lines OUT --file SRC` | same |
 
 Detail: [`docs/api.md`](docs/api.md) for every flag, [`docs/DEVICES.md`](docs/DEVICES.md) for devices and counters.
 
@@ -96,6 +99,40 @@ Mojo binaries work with no fix. On Gonzales `build-amd/gonzales` (72 MB text) th
 objdump), `show` 0.19 s at 70 MB, `merge` 2.3 s at 55 MB. `show --top N` prints the `fn` table and the instruction rows;
 `--causes` prints only the cause table. Under `gpu-wait` pass the full path of ROCm tools (`/opt/rocm/bin` is not on the
 job's PATH) and `--mem 8`.
+
+## Source lines
+
+`corewait lines OUT [--top N] [--fn SYMBOL] [--k K] [--file SRC]` turns the rows of `show` into source lines. It asks
+`llvm-symbolizer` (shipped with the `llvm-objdump` corewait already needs) for the file and line of every instruction
+address of `OUT/objdump.txt`, with inlined frames, keeps the answer in `OUT/lines.tsv`, and prints two tables: `line` (top N
+source lines: cyc%, cycles, dominant cause, the share of every cause, file:line, source text) and `inl` (cycles per innermost
+inlined function). `--file SRC` prints SRC once with cyc% and cause in the margin. The line cycles add up to the `total` of
+`corewait show OUT --causes` for the same selection (`checks/lines.sh`, step b).
+
+```
+$ clang -O2 -g -fdebug-prefix-map=$PWD=. kernel.c -o kernel        # fixtures/lines/kernel.c
+$ corewait record desktop OUT -- ./kernel
+$ corewait lines OUT --top 2
+line    cyc%       cycles  cause    mem%    fe%   dep%    br%  busy%  file:line  source
+       66.5%   1595000000  mem     100.0    0.0    0.0    0.0    0.0  ./kernel.c:13  p = t[p]; /* HOT-MEM */
+        9.9%    238000000  branch    0.0    0.0    0.0  100.0    0.0  ./kernel.c:18  for (long i = 0; i < n; i++)
+inl     cyc%       cycles  cause   innermost function
+       66.5%   1597000000  mem     chase
+       18.2%    438000000  branch  flip
+```
+
+Proven (2026-11-29, desktop): on `fixtures/lines` (two inlined kernels in one function) the hottest line is the pointer-chase
+line with cause `mem`, the random-branch line reads `branch`, and both inlined kernels are named. A Mojo probe built by
+hand with `mojo build -g1` gives line-level rows too: `probes/cwprobe.mojo` chase, 96.3 % on the `p = a[unsafe_offset=Int(p)]` line (a
+standard-library `range.mojo` line takes 3.1 %).
+
+Limits:
+- It needs line tables in the binary (`cc -g`, `mojo build -g1`). With none it prints `FAIL lines: no line info in BINARY` and leaves no `lines.tsv`.
+- The binary of the record (`hostbin` in `meta.txt`) must be the recorded one, checked by sha256, until `lines.tsv` exists; after that the record is self-contained.
+- A row moved by the skid rule (`--k`) is counted on the line of the load it moved to, not the line of the instruction that was sampled.
+- Inlined frames are as good as the DWARF: the compiler's own line 0 (compiler-made code) stays as `file:0`, and a `-g1` Mojo build names the
+  `def` and the statement, not a column.
+- Measured on the desktop only. Not measured: `lines` on a laptop, phone or Fire TV Stick record.
 
 ## Docs
 

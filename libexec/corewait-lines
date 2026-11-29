@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# corewait lines OUT [--top N] [--fn SYMBOL] [--k K] [--file SRC]   hot source lines of a record: cycles per line and cause, inlined functions, annotated listing
+#   OUT/lines.tsv (addr, file:line, inline chain) is made on first use with llvm-symbolizer from the recorded binary (meta.txt hostbin, same sha256) and kept in OUT
+#   tables: `line` (top N source lines: cyc%, cycles, dominant cause, share of each cause, file:line, source) and `inl` (cycles per innermost inlined function, its argument list cut off)
+#   --file SRC: SRC once, with cyc% and dominant cause in the margin, instead of the tables. --fn and --k go to `corewait show`
+#   needs line tables in the binary (mojo build -g1, cc -g); a row moved by the skid rule is counted on the line of the instruction it moved to
+set -euo pipefail
+here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+fail() { echo "FAIL lines: $1" >&2; exit 1; }
+usage="usage: corewait lines OUT [--top N] [--fn SYMBOL] [--k K] [--file SRC]"
+out=${1:-}; [ -d "$out" ] || fail "$usage"
+shift; top=10; fn=""; k=""; src=""
+while [ $# -gt 0 ]; do case "$1" in
+    --top) top=${2:?$usage}; shift 2 ;;
+    --fn)  fn=${2:?$usage}; shift 2 ;;
+    --k)   k=${2:?$usage}; shift 2 ;;
+    --file) src=${2:?$usage}; shift 2 ;;
+    *) fail "$usage" ;;
+esac; done
+[[ "$top" =~ ^[0-9]+$ ]] || fail "--top needs a number, got '$top'"
+[ -z "$src" ] || [ -r "$src" ] || fail "--file: $src is not readable"
+command -v llvm-symbolizer > /dev/null || [ -s "$out/lines.tsv" ] || fail "llvm-symbolizer not found (it ships with llvm-objdump)"
+meta() { gawk -F'\t' -v k="$1" '$1 == k { print $2; exit }' "$out/meta.txt"; }
+
+# OUT/lines.tsv: one row per instruction address of OUT/objdump.txt, written only when the symbolizer found line info
+make_tsv() {
+    [ -s "$out/meta.txt" ] && [ -s "$out/objdump.txt" ] || fail "$out has no meta.txt and objdump.txt (corewait record first)"
+    local bin c n rc=0; bin=$(meta hostbin)
+    for c in "$bin" "$here/$bin"; do [ -f "$c" ] && { bin=$c; break; }; done
+    [ -f "$bin" ] || fail "$bin not found: the binary of the record is needed once, to make $out/lines.tsv"
+    [ "$(sha256sum "$bin" | cut -d' ' -f1)" = "$(meta sha256)" ] || fail "$bin changed since the record (sha256 differs from $out/meta.txt)"
+    gawk '/^ +[0-9a-f]+:/ { a = $1; sub(/:$/, "", a); print "0x" a }' "$out/objdump.txt" > "$out/lines.addr"
+    llvm-symbolizer --obj="$bin" --inlining --demangle < "$out/lines.addr" > "$out/lines.raw" 2> "$out/lines.err" || { rm -f "$out"/lines.{addr,raw}; fail "llvm-symbolizer: $(head -2 "$out/lines.err")"; }
+    # one block per address: function and file:line:col per frame, innermost first, a blank line after the last frame
+    gawk -v OFS='\t' -v n="$(wc -l < "$out/lines.addr")" '
+        FNR == NR { a[FNR] = substr($1, 3); next }
+        function flush(   i, chain, loc) {
+            if (nf == 0) return
+            loc = fl[1]; sub(/:[0-9]+$/, "", loc); chain = fn[1]
+            for (i = 2; i <= nf; i++) chain = chain " < " fn[i]
+            blocks++; if (loc !~ /^\?\?:/ && loc !~ /:0$/) ok++
+            print a[blocks], loc, chain; nf = 0
+        }
+        $0 == "" { flush(); nl = 0; next }
+        { if (nl % 2 == 0) { nf++; fn[nf] = $0 } else fl[nf] = $0; nl++ }
+        END { flush(); if (blocks != n) exit 4; if (ok == 0) exit 3 }' "$out/lines.addr" "$out/lines.raw" > "$out/lines.tsv.new" || rc=$?
+    rm -f "$out"/lines.{addr,raw,err}
+    [ "$rc" != 4 ] || { rm -f "$out/lines.tsv.new"; fail "llvm-symbolizer answered a different number of addresses than asked for $bin"; }
+    [ "$rc" = 0 ] || { rm -f "$out/lines.tsv.new"; fail "no line info in $bin (build with mojo build -g1 or cc -g)"; }
+    mv "$out/lines.tsv.new" "$out/lines.tsv"
+}
+[ -s "$out/lines.tsv" ] || make_tsv
+
+# the show rows of the selection, parsed by their shape only: addr cyc% cycles mem fe br cause text
+rows=$("$here/corewait" show "$out" --top 100000000 ${fn:+--fn "$fn"} ${k:+--k "$k"}) || exit 1
+hostbin=$(meta hostbin 2> /dev/null || true)
+printf '%s\n' "$rows" | LC_ALL=C gawk -v tsv="$out/lines.tsv" -v top="$top" -v src="$src" -v hostbin="$hostbin" -v out="$out" '
+function cmp(i1, v1, i2, v2) { if (v1 != v2) return v2 - v1; return i1 < i2 ? -1 : i1 > i2 ? 1 : 0 }
+function base(p) { sub(/.*\//, "", p); return p }
+function fileof(L) { sub(/:[0-9]+$/, "", L); return L }
+function numof(L) { sub(/.*:/, "", L); return L + 0 }
+function dom(key,   c, best, bc) { for (c = 1; c <= 5; c++) if (cs[key, nm[c]] > bc) { bc = cs[key, nm[c]]; best = nm[c] } return best }
+function ids(key,   c, best, bc) { for (c = 1; c <= 5; c++) if (ics[key, nm[c]] > bc) { bc = ics[key, nm[c]]; best = nm[c] } return best }
+# the text of FILE:N when FILE is readable (as written, under the repo, beside the binary, beside --file)
+function text(L,   f, n, p, i, l, cand) {
+    f = fileof(L); n = numof(L)
+    if (!(f in tried)) {
+        tried[f] = 1; cand[1] = f; cand[2] = f; cand[3] = hostbin; sub(/[^\/]*$/, "", cand[3]); cand[3] = cand[3] f
+        cand[4] = src; sub(/[^\/]*$/, "", cand[4]); cand[4] = cand[4] base(f)
+        cand[5] = out "/../" f
+        for (i = 1; i <= 5; i++) if (cand[i] != "" && (getline l < cand[i]) >= 0) { close(cand[i]); path[f] = cand[i]; break }
+        if (f in path) { i = 0; while ((getline l < path[f]) > 0) { i++; src_l[f, i] = l }; close(path[f]) }
+    }
+    l = src_l[f, n]; gsub(/\t/, "    ", l); sub(/^ +/, "", l); return l
+}
+BEGIN { nm[1] = "mem"; nm[2] = "fe"; nm[3] = "dep"; nm[4] = "branch"; nm[5] = "busy"
+        while ((getline l < tsv) > 0) { split(l, f, "\t"); loc[f[1]] = f[2]; chain[f[1]] = f[3] } }
+$1 ~ /^[0-9a-f]+$/ && $2 ~ /%$/ {
+    L = ($1 in loc) ? loc[$1] : "??:0"; c = $3; cause = $7
+    cyc[L] += c; cs[L, cause] += c; tot += c
+    inner = ($1 in chain) ? chain[$1] : "??"; sub(/ < .*/, "", inner); sub(/\(.*/, "", inner); icyc[inner] += c; ics[inner, cause] += c
+    bl[base(fileof(L)) SUBSEP numof(L)] += c; bc[base(fileof(L)) SUBSEP numof(L), cause] += c
+    n++
+}
+END {
+    if (n == 0) { print "FAIL lines: no rows in the show output for " out > "/dev/stderr"; exit 1 }
+    if (src != "") {   # the listing: SRC once, margin = cyc% and dominant cause
+        b = base(src); i = 0
+        while ((getline l < src) > 0) {
+            i++; key = b SUBSEP i; m = "                "
+            if (key in bl && bl[key] > 0) {
+                best = ""; bv = 0; for (c = 1; c <= 5; c++) if (bc[key, nm[c]] > bv) { bv = bc[key, nm[c]]; best = nm[c] }
+                m = sprintf("%6.1f%% %-6s ", 100 * bl[key] / tot, best)
+            }
+            printf "%s%4d  %s\n", m, i, l
+        }
+        exit 0
+    }
+    nl = 0; for (L in cyc) nl++
+    printf "lines %s: total %.0f cycles in %d source lines (top %d)\n\n", out, tot, nl, top
+    printf "line  %6s %12s  %-6s %6s %6s %6s %6s %6s  %s\n", "cyc%", "cycles", "cause", "mem%", "fe%", "dep%", "br%", "busy%", "file:line  source"
+    PROCINFO["sorted_in"] = "cmp"; r = 0
+    for (L in cyc) {
+        if (++r > top) break
+        printf "      %5.1f%% %12.0f  %-6s", 100 * cyc[L] / tot, cyc[L], dom(L)
+        for (c = 1; c <= 5; c++) printf " %6.1f", 100 * cs[L, nm[c]] / cyc[L]
+        t = text(L); printf "  %s%s\n", L, (t != "" ? "  " t : "")
+    }
+    printf "\ninl   %6s %12s  %-6s  %s\n", "cyc%", "cycles", "cause", "innermost function"
+    r = 0
+    for (F in icyc) { if (++r > top) break; printf "      %5.1f%% %12.0f  %-6s  %s\n", 100 * icyc[F] / tot, icyc[F], ids(F), F }
+}'
