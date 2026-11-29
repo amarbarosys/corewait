@@ -38,7 +38,7 @@ esac; }
 # role|event|period of the sampled run (CW_DIV divides the periods for short runs): cycles, memory events (one or two), one front-end event, branch misses. perf takes an event with a
 # period= term only if it is a plain name or raw cpu/event=..,umask=../ terms: the JSON-named Intel events override period= (400009).
 sample_events() { case "$1" in
-    desktop) echo "cycles|cycles|1000000 mem|ls_any_fills_from_sys.dram_io_all|10000 fe|ic_tag_hit_miss.instruction_cache_miss|1000 br|ex_ret_brn_misp|10000" ;;
+    desktop) echo "cycles|cycles|1000000 mem|event=0x44,umask=0xfe|4000 fe|ic_tag_hit_miss.instruction_cache_miss|1000 br|ex_ret_brn_misp|10000" ;;
     laptop)  echo "cycles|cycles|1000000 mem|event=0xd1,umask=0x08|20000 fe|event=0x9c,umask=0x01|1000000 br|branch-misses|10000" ;;   # l1_miss, idq_uops_not_delivered.core
     *)       echo "cycles|cpu-cycles|1000000 mem|raw-stall-backend-mem|1000000 mem|raw-bus-access-rd|1000000 fe|raw-stall-frontend|1000000 br|raw-br-mis-pred-retired|10000" ;;
 esac; }
