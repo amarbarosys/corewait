@@ -75,7 +75,7 @@ fi
 # 3. the analyzer on the committed fixtures prints the frozen tables byte for byte (FREEZE=1 rewrites fixtures/golden), the
 #    cause cycles sum to the raw total, and each probe's top cause is the intended one
 mkdir -p fixtures/golden
-declare -A top=([chase]=mem [stream]=mem [fmachain]=dep [branchy]=branch)
+declare -A top=([chase]=mem [stream]=mem [fmachain]=dep [branchy]=branch [busy]=busy)
 for d in fixtures/*-*/; do
     d=${d%/}; n=$(basename "$d"); [ "$n" = golden ] && continue
     ./corewait show "$d" --top 12 > ".work/$n.txt"; ./corewait show "$d" --causes --fn "${n#*-}_k" > ".work/$n-causes.txt"
@@ -283,6 +283,12 @@ echo "ok 14f WARN: a noise floor with no cause, --hashes without energy (no gold
 [ "$(grep -c ' dep ' .work/idiom-a64.txt)" = 26 ] || fail idiom "AArch64 accumulate forms not dep: $(grep -c ' dep ' .work/idiom-a64.txt) of 26 rows"
 ./corewait show fixtures/lcd/neon --causes | gawk '$1 ~ /^(mem|fe|dep|branch|busy)$/ && $2+0>best {best=$2+0; got=$1} END{exit got!="dep"}' || fail idiom "a fmla v0 chain in a loop is not dep"
 echo "ok 14g read-destination forms: vpdp*, vpmadd52*, vpternlog*, AArch64 fmla ... ins are dep"
+# 14h. the cause rule: dep = a row of a loop whose loop-carried chain is latency-bound (a chain of at least 2 above a quarter of the
+#      body rows); a popcnt loop at ipc 4.57 is busy, a scalar FP sum at ipc 0.46 is dep; a call clears the chain
+./corewait show fixtures/lcd/busy --fn busy_k --causes | gawk '$1=="busy"{b=$2+0} $1=="dep"{d=$2+0} END{exit !(b>4*d)}' || fail rule "popcnt loop (ipc 4.57) is not busy"
+./corewait show fixtures/lcd/fpsum --fn fpsum_k --causes | gawk '$1=="busy"{b=$2+0} $1=="dep"{d=$2+0} END{exit !(d>4*b)}' || fail rule "scalar FP sum (ipc 0.46) is not dep"
+./corewait show fixtures/lcd/call --causes | gawk '$1=="busy"{b=$2+0} $1=="dep"{d=$2+0} END{exit !(b>4*d)}' || fail rule "a chain through a call is dep: the call clears the latencies"
+echo "ok 14h cause rule: popcnt (ipc 4.57) busy, scalar FP sum (ipc 0.46) dep, a chain through a call busy"
 # 15. bw cleans up when interrupted: no stream waiter may outlive it (a leftover holds the binary, next upload fails)
 # needs the desktop probe (clang), like the record step: CW_NO_RECORD skips it
 if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; hook; echo "ALL OK"; exit 0; fi

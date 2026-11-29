@@ -10,8 +10,8 @@ fn   0.1%  main
     82a0   5.4%     79000000           0         0         0  dep    eor x8, x8, x8, lsl #13
     80dc   1.2%     17000000           0         0         0  dep    add v7.2d, v27.2d, v7.2d
     80f0   1.2%     17000000     2000000         0         0  dep    add v3.2d, v27.2d, v3.2d
-    82b4   1.1%     16000000           0         0         0  busy   b.ne 0x82a0 <cwprobe::fill_k(::Pointer[True, `0 MutUntracked
+    82b4   1.1%     16000000           0         0         0  dep    b.ne 0x82a0 <cwprobe::fill_k(::Pointer[True, `0 MutUntracked
     80c0   1.0%     14000000     3000000         0         0  dep    add v18.2d, v25.2d, v18.2d
     80a8   0.8%     11000000     5000000         0         0  dep    add v0.2d, v27.2d, v0.2d
-    80e8   0.5%      8000000           0         0         0  busy   ldp q25, q24, [x8, #0x60]
+    80e8   0.5%      8000000           0         0         0  dep    ldp q25, q24, [x8, #0x60]
     810c   0.3%      5000000     1000000         0         0  dep    cmp x10, x1

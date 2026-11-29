@@ -3,8 +3,8 @@
 # Joins OUT/samples.tsv to OUT/objdump.txt by address: one row per instruction, with a cause on each row.
 #   skid rule: a sample lands up to K instructions after its cause, so the cycles and memory (or branch-miss) events of a
 #   row go to the nearest preceding load (branch) in the same function; --k 0 turns the rule off.
-#   causes, first match wins: mem (memory event charged), branch, dep (the row, or the one before it, reads a register one of
-#   the 3 rows before it wrote), fe (front-end event), busy (the rest).
+#   causes, first match wins: mem (memory event charged), branch, dep (the row is in a loop whose loop-carried chain is
+#   latency-bound: a chain of at least 2 above a quarter of the loop's rows), fe (front-end event), busy (the rest).
 from std.collections import Dict
 from std.os import getenv, stat
 from std.os.path import dirname, exists
@@ -67,7 +67,7 @@ struct Insn(Copyable, Movable):
     var text: String
     var load: Bool
     var branch: Bool
-    var dep: Bool  # the row reads a register written by one of the 3 rows before it, or by itself
+    var dep: Bool  # the row is in a loop whose loop-carried chain is latency-bound (mark_loops)
     var cyc: Int
     var mem: Int
     var fe: Int
@@ -214,14 +214,215 @@ struct Lines:
         return True
 
 
+def gp4(c: UInt8) -> Int:
+    """a b c d -> the x86 register number of rax rbx rcx rdx."""
+    return 0 if c == 97 else (3 if c == 98 else (1 if c == 99 else (2 if c == 100 else -1)))
+
+
+def reg_id(t: String) -> Int:
+    """One id per physical register, whatever the width: rax/eax/ax/al = 0, r8/r8d/r8w/r8b = 8, x0/w0 = 0, sp = 31,
+    v0/q0/d0/s0/xmm0/ymm0/zmm0 = 32, k0 = 64. -1 for a name that is no register or reads nothing (xzr, rip)."""
+    var b = t.as_bytes()
+    var n = len(b)
+    if n < 2 or n > 6:
+        return -1
+    var c0 = b[0]
+    var c1 = b[1]
+    if c1 < 48 or c1 > 57:
+        if n == 2:
+            if c1 == 120 or c1 == 108 or c1 == 104:  # ax al ah ... dx dl dh
+                return gp4(c0)
+            return 6 if t == "si" else (7 if t == "di" else (5 if t == "bp" else (31 if t == "sp" else -1)))
+        if n == 3:
+            if (c0 == 114 or c0 == 101) and b[2] == 120:  # rax eax ...
+                return gp4(c1)
+            if t == "rsp" or t == "esp" or t == "spl" or t == "wsp":
+                return 31
+            if t == "rbp" or t == "ebp" or t == "bpl":
+                return 5
+            if t == "rsi" or t == "esi" or t == "sil":
+                return 6
+            if t == "rdi" or t == "edi" or t == "dil":
+                return 7
+            return -1
+        if n >= 4 and c1 == 109 and b[2] == 109 and (c0 == 120 or c0 == 121 or c0 == 122):  # xmm ymm zmm
+            var v = 0
+            for i in range(3, n):
+                if b[i] < 48 or b[i] > 57:
+                    return -1
+                v = v * 10 + Int(b[i] - 48)
+            return 32 + v if v < 32 else -1
+        return -1
+    var v = 0
+    var e = n
+    if n > 2 and c0 == 114 and (b[n - 1] == 100 or b[n - 1] == 119 or b[n - 1] == 98):  # r8d r8w r8b
+        e = n - 1
+    for i in range(1, e):
+        if b[i] < 48 or b[i] > 57:
+            return -1
+        v = v * 10 + Int(b[i] - 48)
+    if c0 == 114:
+        return v if v >= 8 and v < 16 else -1
+    if c0 == 120 or c0 == 119:  # x0 w0
+        return v if v < 31 else -1
+    if c0 == 107:  # k0
+        return 64 + v if v < 8 else -1
+    if c0 == 118 or c0 == 113 or c0 == 100 or c0 == 115 or c0 == 104 or c0 == 98:  # v q d s h b
+        return 32 + v if v < 32 else -1
+    return -1
+
+
+def lat_of(mn: String) -> Int:
+    """Latency class of an instruction on a dependence chain, in cycles: int ALU, mov, lea, shift, logic 1; multiply 3;
+    FP and FMA 4; divide and square root 15. A fixed class per mnemonic, not a per-CPU table."""
+    if mn.find("div") >= 0 or mn.find("sqrt") >= 0:
+        return 15
+    var n = String(mn[byte=1:]) if mn.startswith("v") else mn
+    if mn.startswith("fmov") or mn.startswith("fabs") or mn.startswith("fneg") or mn.startswith("fcmp") or mn.startswith("fccm"):
+        return 1
+    if mn.startswith("f") or mn.startswith("vf") or mn.endswith("cvtf") or n.startswith("cvt"):
+        return 4
+    for suf in ["sd", "ss", "ps", "pd"]:
+        if n.endswith(suf):
+            for pre in ["add", "sub", "mul", "max", "min", "hadd", "hsub", "round", "dp", "rcp", "rsqrt"]:
+                if n.startswith(pre):
+                    return 4
+    if mn == "sdot" or mn == "udot" or mn.startswith("vpdp") or mn.startswith("vpmadd52"):
+        return 4
+    for pre in ["imul", "mul", "madd", "msub", "mneg", "smul", "umul", "smadd", "umadd", "mla", "mls", "pmul"]:
+        if n.startswith(pre):
+            return 3
+    return 1
+
+
+def jump_target(mn: String, ops: String) -> Int:
+    """The address a direct jump or conditional branch names (the leading hex of its operand, the last operand of cbz and tbz),
+    -1 for a call, a return, an indirect branch or no address."""
+    if mn == "call" or mn == "bl" or mn == "blr" or mn == "br" or mn.startswith("ret"):
+        return -1
+    var o0 = String(ops.strip())
+    var lt = o0.find(" <")
+    var o1 = String(o0[byte=0:lt]) if lt >= 0 else o0
+    var cm = o1.rfind(",")
+    var o = String(String(o1[byte = cm + 1 :]).strip()) if cm >= 0 else o1
+    if not o.startswith("0x") or o.byte_length() < 3:
+        return -1
+    var v = 0
+    for c in String(o[byte=2:]).as_bytes():
+        var d = hex_digit(c)
+        if d < 0:
+            break
+        v = v * 16 + d
+    return v
+
+
+comptime NR = 72  # register ids of reg_id
+comptime MAX_LOOP = 4096  # a loop body above this many rows is not walked: the cost is body x carried registers
+
+
+def mark_loops(mut an: Analysis, f0: Int, rds: List[Int], roff: List[Int], rdest: List[Int], rlat: List[Int], rtgt: List[Int], rcall: List[Bool]):
+    """The rows an.ins[f0:] are one function. A loop is a branch row whose target is at or before its own address; its body is
+    target..branch. A register read before it is written in the body, and written in it, is carried; the chain of a carried register is the
+    longest latency path (lat_of, +4 for a load whose address is on the path) of one walk of the body from its value at entry
+    to its value at the end, a call clearing every latency. The loop is latency-bound when the chain is at least 2 and above a quarter
+    of the body rows; every row whose innermost loop is latency-bound is dep. rds holds the registers a row reads: an id below 128 is
+    read through its operands' memory address, id + 128 is a read of the value itself."""
+    var n = len(an.ins) - f0
+    var bound = List[Bool]()
+    var owner = List[Int](length=n, fill=-1)
+    var olen = List[Int](length=n, fill=1 << 40)
+    var lat = List[Int](length=NR, fill=-1)
+    var wr = List[Bool](length=NR, fill=False)
+    var fr = List[Bool](length=NR, fill=False)
+    for i in range(n):
+        var t = rtgt[i]
+        if t < 0 or t > an.ins[f0 + i].addr:
+            continue
+        var lo = 0
+        var hi = i
+        var j = -1
+        while lo <= hi:
+            var mid = (lo + hi) // 2
+            var a = an.ins[f0 + mid].addr
+            if a == t:
+                j = mid
+                break
+            if a < t:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        if j < 0:
+            continue
+        var rows = i - j + 1
+        var b = False
+        if rows <= MAX_LOOP:
+            for r in range(NR):
+                wr[r] = False
+                fr[r] = False
+            for k in range(j, i + 1):
+                for e in range(roff[k], roff[k + 1]):
+                    var r = rds[e] & 127
+                    fr[r] = fr[r] or not wr[r]
+                if rdest[k] >= 0:
+                    wr[rdest[k]] = True
+            var best = 0
+            for rc in range(NR):
+                if not (fr[rc] and wr[rc]):
+                    continue
+                for r in range(NR):
+                    lat[r] = -1
+                lat[rc] = 0
+                for k in range(j, i + 1):
+                    if rcall[k]:
+                        for r in range(NR):
+                            lat[r] = -1
+                        continue
+                    var m = -1
+                    var via = False
+                    for e in range(roff[k], roff[k + 1]):
+                        var c = lat[rds[e] & 127]
+                        if c >= 0:
+                            m = max(m, c)
+                            via = via or rds[e] < 128
+                    if rdest[k] >= 0:
+                        lat[rdest[k]] = m + rlat[k] + (4 if via and an.ins[f0 + k].load else 0) if m >= 0 else -1
+                best = max(best, lat[rc])
+            b = best >= 2 and best * 4 > rows
+        bound.append(b)
+        var id = len(bound) - 1
+        for k in range(j, i + 1):
+            if rows < olen[k]:
+                olen[k] = rows
+                owner[k] = id
+    for k in range(n):
+        if owner[k] >= 0 and bound[owner[k]]:
+            an.ins[f0 + k].dep = True
+
+
 def load_insns(mut an: Analysis, path: String) raises:
-    var writer = List[String]()  # destination register of each row, "" if none
+    # per function: what mark_loops needs of each row
+    var f0 = 0
+    var rds = List[Int]()
+    var roff = List[Int]()
+    var rdest = List[Int]()
+    var rlat = List[Int]()
+    var rtgt = List[Int]()
+    var rcall = List[Bool]()
     var rd = Lines(path)
     var line = String("")
     while rd.next(line):
         if line.byte_length() == 0:
             continue
         if not line.startswith(" "):  # "0000000000001360 <name>:"
+            roff.append(len(rds))
+            mark_loops(an, f0, rds, roff, rdest, rlat, rtgt, rcall)
+            f0 = len(an.ins)
+            rds.clear()
+            roff.clear()
+            rdest.clear()
+            rlat.clear()
+            rtgt.clear()
+            rcall.clear()
             var lt = line.find("<")
             var name = String(line[byte = lt + 1 : line.byte_length() - 2]) if lt >= 0 else String(line)
             var cut = name.find("(")
@@ -253,25 +454,27 @@ def load_insns(mut an: Analysis, path: String) raises:
         var zero = dest.byte_length() > 0 and len(src) > 0 and (mn == "xor" or mn == "sub" or mn.endswith("pxor") or mn.endswith("xorps") or mn.endswith("xorpd"))
         for t in src:  # "xor eax, eax": a zero idiom, renamed away, reads nothing
             zero = zero and t == dest
-        var d = rmw(mn, dest, ops) and not ld and not zero
-        if dest.byte_length() > 0 and not ld and not zero:
+        var did = reg_id(dest) if dest.byte_length() > 0 else -1
+        roff.append(len(rds))
+        if not br and not zero:
             for t in src:
-                d = d or t == dest
-        var n = len(an.ins)
-        if not ld and not br and not zero:
-            for j in range(max(0, n - 3), n):
-                if an.ins[j].func == len(an.fns) - 1 and writer[j].byte_length() > 0:
-                    for t in src:
-                        d = d or t == writer[j]
-        an.ins.append(Insn(hex_val(String(String(line[byte=0:colon]).strip())), len(an.fns) - 1, text, ld, br, d, 0, 0, 0, 0))
-        writer.append(dest)
-    # a row one after a dependent row is the skid victim of its stall
-    var prev = False
-    for i in range(len(an.ins)):
-        var self_dep = an.ins[i].dep
-        if prev and not an.ins[i].load and an.ins[i - 1].func == an.ins[i].func:
-            an.ins[i].dep = True
-        prev = self_dep
+                var id = reg_id(t)
+                if id >= 0:
+                    rds.append(id)
+            if dest.byte_length() == 0 and first.byte_length() > 0:  # cmp, test, a store: the first operand is read
+                for t in tokens(String(first)):
+                    var id = reg_id(t)
+                    if id >= 0:
+                        rds.append(128 + id)
+            if did >= 0 and rmw(mn, dest, ops):
+                rds.append(128 + did)
+        rdest.append(did if not br else -1)
+        rlat.append(lat_of(mn))
+        rtgt.append(jump_target(mn, ops) if br else -1)
+        rcall.append(mn == "call" or mn == "bl" or mn == "blr")
+        an.ins.append(Insn(hex_val(String(String(line[byte=0:colon]).strip())), len(an.fns) - 1, text, ld, br, False, 0, 0, 0, 0))
+    roff.append(len(rds))
+    mark_loops(an, f0, rds, roff, rdest, rlat, rtgt, rcall)
 
 
 def find_row(ins: List[Insn], addr: Int) -> Int:
@@ -411,7 +614,7 @@ def cause_of(an: Analysis, i: Int) -> Int:
         return 0
     if qual(an, r, 3) or (qual(an, r, 2) and near_branch_miss(an, i)):
         return 3
-    if r.dep and not r.load:
+    if r.dep:
         return 2
     return 1 if qual(an, r, 2) else 4
 

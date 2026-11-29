@@ -10,5 +10,5 @@ fn   6.9%  cwprobe::down
     1475   4.2%    102000000           0      3000   3050000  branch je 0x1460 <cwprobe::branchy_k(::Pointer[True, MutUntrackedOr
     1437   1.5%     37000000           0         0    660000  branch xor rax, rdi
     1425   1.3%     32000000           0      1000    800000  branch ret
-    146b   0.2%      6000000           0         0     90000  dep    cmp r14, r15
-    1482   0.1%      3000000           0      1000     70000  dep    cmp r14, r15
+    146b   0.2%      6000000           0         0     90000  busy   cmp r14, r15
+    1482   0.1%      3000000           0      1000     70000  busy   cmp r14, r15
