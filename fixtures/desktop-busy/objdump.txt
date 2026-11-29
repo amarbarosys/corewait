@@ -1,0 +1,210 @@
+0000000000001490 <cwprobe::busy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1])>:
+    1490:      	test	rsi, rsi
+    1493:      	jle	0x1508 <cwprobe::busy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1])+0x78>
+    1495:      	push	r14
+    1497:      	push	rbx
+    1498:      	xor	r8d, r8d
+    149b:      	xor	ecx, ecx
+    149d:      	xor	eax, eax
+    149f:      	xor	edx, edx
+    14a1:      	xor	r9d, r9d
+    14a4:      	nop	word ptr cs:[rax + rax]
+    14b0:      	mov	r10d, r8d
+    14b3:      	and	r10d, 0x1fc
+    14ba:      	add	r8, 0x4
+    14be:      	mov	r11, qword ptr [rdi + 8*r10]
+    14c2:      	mov	rbx, qword ptr [rdi + 8*r10 + 0x8]
+    14c7:      	mov	r14, r11
+    14ca:      	shr	r14, 0xb
+    14ce:      	xor	r14, r11
+    14d1:      	mov	r11, qword ptr [rdi + 8*r10 + 0x10]
+    14d6:      	mov	r10, qword ptr [rdi + 8*r10 + 0x18]
+    14db:      	add	r9, r14
+    14de:      	mov	r14, rbx
+    14e1:      	shr	r14, 0x7
+    14e5:      	xor	r14, rbx
+    14e8:      	add	rdx, r14
+    14eb:      	lea	r11, [r11 + 4*r11]
+    14ef:      	lea	rcx, [rcx + 8*r10]
+    14f3:      	add	rax, r11
+    14f6:      	dec	rsi
+    14f9:      	jne	0x14b0 <cwprobe::busy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1])+0x20>
+    14fb:      	add	rdx, r9
+    14fe:      	add	rax, rcx
+    1501:      	add	rax, rdx
+    1504:      	pop	rbx
+    1505:      	pop	r14
+    1507:      	ret
+    1508:      	xor	eax, eax
+    150a:      	ret
+    150b:      	nop	dword ptr [rax + rax]
+
+0000000000001510 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)>:
+    1510:      	test	rsi, rsi
+    1513:      	jle	0x159a <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x8a>
+    1519:      	test	dl, 0x1
+    151c:      	je	0x1557 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x47>
+    151e:      	lea	rax, [rsi - 0x1]
+    1522:      	movabs	rcx, 0x14057b7ef767814f
+    152c:      	movabs	r8, 0x5851f42d4c957f2d
+    1536:      	xor	edx, edx
+    1538:      	nop	dword ptr [rax + rax]
+    1540:      	mov	r9, rcx
+    1543:      	and	r9, rax
+    1546:      	add	rcx, r8
+    1549:      	mov	qword ptr [rdi + 8*rdx], r9
+    154d:      	inc	rdx
+    1550:      	cmp	rsi, rdx
+    1553:      	jne	0x1540 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x30>
+    1555:      	jmp	0x159a <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x8a>
+    1557:      	movabs	rcx, 0x139408dcbbf7a44
+    1561:      	xor	eax, eax
+    1563:      	nop	word ptr cs:[rax + rax]
+    1570:      	mov	rdx, rcx
+    1573:      	shl	rdx, 0xd
+    1577:      	xor	rdx, rcx
+    157a:      	mov	r8, rdx
+    157d:      	shr	r8, 0x7
+    1581:      	xor	r8, rdx
+    1584:      	mov	rcx, r8
+    1587:      	shl	rcx, 0x11
+    158b:      	xor	rcx, r8
+    158e:      	mov	qword ptr [rdi + 8*rax], rcx
+    1592:      	inc	rax
+    1595:      	cmp	rsi, rax
+    1598:      	jne	0x1570 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x60>
+    159a:      	ret
+    159b:      	nop	dword ptr [rax + rax]
+
+0000000000006090 <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::format::_utils::_FlushingWriteBuffer,origin._mlir_origin`={  },origin={  },W=[typevalue<#kgen.instref<std::io::file_descriptor::RawFileDescriptor>>, scalar<si32>],capacity_bytes=4096>>, struct<(struct<(array<4096, scalar<ui8>>) memoryOnly>, scalar<index>, pointer<none>) memoryOnly>]>:
+    6090:      	push	r14
+    6092:      	push	rbx
+    6093:      	sub	rsp, 0x48
+    6097:      	mov	rbx, rsi
+    609a:      	mov	r14, rdi
+    609d:      	test	rdi, rdi
+    60a0:      	js	0x6133 <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::format::_utils::_FlushingWriteBuffer,origin._mlir_origin`={  },origin={  },W=[typevalue<#kgen.instref<std::io::file_descriptor::RawFileDescriptor>>, scalar<si32>],capacity_bytes=4096>>, struct<(struct<(array<4096, scalar<ui8>>) memoryOnly>, scalar<index>, pointer<none>) memoryOnly>]+0xa3>
+    60a6:      	mov	rdx, qword ptr [rbx + 0x1000]
+    60ad:      	je	0x6267 <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::format::_utils::_FlushingWriteBuffer,origin._mlir_origin`={  },origin={  },W=[typevalue<#kgen.instref<std::io::file_descriptor::RawFileDescriptor>>, scalar<si32>],capacity_bytes=4096>>, struct<(struct<(array<4096, scalar<ui8>>) memoryOnly>, scalar<index>, pointer<none>) memoryOnly>]+0x1d7>
+    60b3:      	cmp	rdx, 0x1001
+    60ba:      	jl	0x60d8 <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::format::_utils::_FlushingWriteBuffer,origin._mlir_origin`={  },origin={  },W=[typevalue<#kgen.instref<std::io::file_descriptor::RawFileDescriptor>>, scalar<si32>],capacity_bytes=4096>>, struct<(struct<(array<4096, scalar<ui8>>) memoryOnly>, scalar<index>, pointer<none>) memoryOnly>]+0x48>
+    60bc:      	mov	rax, qword ptr [rbx + 0x1008]
+    60c3:      	mov	rsi, rbx
+    60c6:      	mov	edi, dword ptr [rax]
+    60c8:      	call	0x1060 <write@plt>
+    60cd:      	mov	qword ptr [rbx + 0x1000], 0x0
+    60d8:      	lea	rcx, [rip + 0x4951]     # 0xaa30 <static_string_978d8d34847e5196>
+    60df:      	movabs	rsi, -0x3333333333333333
+    60e9:      	xor	eax, eax
+    60eb:      	mov	byte ptr [rsp + 0x47], 0x0
+    60f0:      	mov	rdx, r14
+    60f3:      	mulx	rdx, rdx, rsi
+    60f8:      	mov	r8, r14
+    60fb:      	shr	rdx, 0x3
+    60ff:      	lea	rdi, [rdx + rdx]
+    6103:      	lea	rdi, [rdi + 4*rdi]
+    6107:      	sub	r8, rdi
+    610a:      	movzx	edi, byte ptr [rcx + r8]
+    610f:      	mov	byte ptr [rsp + rax + 0x46], dil
+    6114:      	dec	rax
+    6117:      	cmp	r14, 0x9
+    611b:      	mov	r14, rdx
+    611e:      	ja	0x60f0 <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::format::_utils::_FlushingWriteBuffer,origin._mlir_origin`={  },origin={  },W=[typevalue<#kgen.instref<std::io::file_descriptor::RawFileDescriptor>>, scalar<si32>],capacity_bytes=4096>>, struct<(struct<(array<4096, scalar<ui8>>) memoryOnly>, scalar<index>, pointer<none>) memoryOnly>]+0x60>
+    6120:      	lea	rsi, [rsp + rax + 0x47]
+    6125:      	neg	rax
+    6128:      	mov	rdi, rbx
+    612b:      	mov	rdx, rax
+    612e:      	jmp	0x625a <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::format::_utils::_FlushingWriteBuffer,origin._mlir_origin`={  },origin={  },W=[typevalue<#kgen.instref<std::io::file_descriptor::RawFileDescriptor>>, scalar<si32>],capacity_bytes=4096>>, struct<(struct<(array<4096, scalar<ui8>>) memoryOnly>, scalar<index>, pointer<none>) memoryOnly>]+0x1ca>
+    6133:      	mov	rdx, qword ptr [rbx + 0x1000]
+    613a:      	lea	rax, [rdx + 0x1]
+    613e:      	cmp	rax, 0x1001
+    6144:      	jl	0x6164 <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::format::_utils::_FlushingWriteBuffer,origin._mlir_origin`={  },origin={  },W=[typevalue<#kgen.instref<std::io::file_descriptor::RawFileDescriptor>>, scalar<si32>],capacity_bytes=4096>>, struct<(struct<(array<4096, scalar<ui8>>) memoryOnly>, scalar<index>, pointer<none>) memoryOnly>]+0xd4>
+    6146:      	mov	rax, qword ptr [rbx + 0x1008]
+    614d:      	mov	rsi, rbx
+    6150:      	mov	edi, dword ptr [rax]
+    6152:      	call	0x1060 <write@plt>
+    6157:      	xor	edx, edx
+    6159:      	mov	qword ptr [rbx + 0x1000], 0x0
+    6164:      	mov	byte ptr [rbx + rdx], 0x2d
+    6168:      	mov	rdx, qword ptr [rbx + 0x1000]
+    616f:      	inc	rdx
+    6172:      	mov	qword ptr [rbx + 0x1000], rdx
+    6179:      	cmp	rdx, 0x1001
+    6180:      	jl	0x619e <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::format::_utils::_FlushingWriteBuffer,origin._mlir_origin`={  },origin={  },W=[typevalue<#kgen.instref<std::io::file_descriptor::RawFileDescriptor>>, scalar<si32>],capacity_bytes=4096>>, struct<(struct<(array<4096, scalar<ui8>>) memoryOnly>, scalar<index>, pointer<none>) memoryOnly>]+0x10e>
+    6182:      	mov	rax, qword ptr [rbx + 0x1008]
+    6189:      	mov	rsi, rbx
+    618c:      	mov	edi, dword ptr [rax]
+    618e:      	call	0x1060 <write@plt>
+    6193:      	mov	qword ptr [rbx + 0x1000], 0x0
+    619e:      	movabs	rsi, 0x6666666666666667
+    61a8:      	lea	rdi, [rip + 0x4881]     # 0xaa30 <static_string_978d8d34847e5196>
+    61af:      	movabs	r8, -0x6666666666666667
+    61b9:      	xor	ecx, ecx
+    61bb:      	mov	byte ptr [rsp + 0x47], 0x0
+    61c0:      	mov	rax, r14
+    61c3:      	imul	rsi
+    61c6:      	mov	r10, r14
+    61c9:      	mov	rax, rdx
+    61cc:      	shr	rax, 0x3f
+    61d0:      	sar	rdx, 0x2
+    61d4:      	add	rdx, rax
+    61d7:      	add	rdx, rdx
+    61da:      	lea	rax, [rdx + 4*rdx]
+    61de:      	mov	rdx, r14
+    61e1:      	sub	rdx, rax
+    61e4:      	test	r14, r14
+    61e7:      	mov	rax, -0xa
+    61ee:      	setns	r9b
+    61f2:      	test	rdx, rdx
+    61f5:      	cmove	rax, rdx
+    61f9:      	sar	r10, 0x3f
+    61fd:      	andn	rax, r10, rax
+    6202:      	add	rax, rdx
+    6205:      	mov	rdx, rax
+    6208:      	neg	rdx
+    620b:      	cmovs	rdx, rax
+    620f:      	movzx	eax, byte ptr [rdx + rdi]
+    6213:      	mov	byte ptr [rsp + rcx + 0x46], al
+    6217:      	mov	rax, r14
+    621a:      	imul	r8
+    621d:      	mov	rax, rdx
+    6220:      	shr	rax, 0x3f
+    6224:      	sar	rdx, 0x2
+    6228:      	add	rdx, rax
+    622b:      	lea	rax, [rdx + rdx]
+    622f:      	lea	rax, [rax + 4*rax]
+    6233:      	add	rax, r14
+    6236:      	setne	al
+    6239:      	dec	rcx
+    623c:      	and	al, r9b
+    623f:      	movzx	r14d, al
+    6243:      	sub	r14, rdx
+    6246:      	jne	0x61c0 <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::format::_utils::_FlushingWriteBuffer,origin._mlir_origin`={  },origin={  },W=[typevalue<#kgen.instref<std::io::file_descriptor::RawFileDescriptor>>, scalar<si32>],capacity_bytes=4096>>, struct<(struct<(array<4096, scalar<ui8>>) memoryOnly>, scalar<index>, pointer<none>) memoryOnly>]+0x130>
+    624c:      	lea	rsi, [rsp + rcx + 0x47]
+    6251:      	neg	rcx
+    6254:      	mov	rdi, rbx
+    6257:      	mov	rdx, rcx
+    625a:      	call	0x46f0 <std::format::_utils::_FlushingWriteBuffer::write_string[LITImmOrigin,::Origin[False, $4]](::_FlushingWriteBuffer[$0, $1, $2, $3],::StringSpan[$4, $5]),W=[typevalue<#kgen.instref<std::io::file_descriptor::RawFileDescriptor>>, scalar<si32>],capacity_bytes=4096>
+    625f:      	add	rsp, 0x48
+    6263:      	pop	rbx
+    6264:      	pop	r14
+    6266:      	ret
+    6267:      	cmp	rdx, 0x1001
+    626e:      	setl	al
+    6271:      	cmp	rdx, 0x1000
+    6278:      	setne	cl
+    627b:      	test	al, cl
+    627d:      	jne	0x629d <std::simd::SIMD::write_to[::Writer & ::AnyType](::SIMD[$0, $1],$2),dtype=index,length=1,writer.T`2x=[typevalue<#kgen.instref<std::format::_utils::_FlushingWriteBuffer,origin._mlir_origin`={  },origin={  },W=[typevalue<#kgen.instref<std::io::file_descriptor::RawFileDescriptor>>, scalar<si32>],capacity_bytes=4096>>, struct<(struct<(array<4096, scalar<ui8>>) memoryOnly>, scalar<index>, pointer<none>) memoryOnly>]+0x20d>
+    627f:      	mov	rax, qword ptr [rbx + 0x1008]
+    6286:      	mov	rsi, rbx
+    6289:      	mov	edi, dword ptr [rax]
+    628b:      	call	0x1060 <write@plt>
+    6290:      	xor	edx, edx
+    6292:      	mov	qword ptr [rbx + 0x1000], 0x0
+    629d:      	mov	byte ptr [rbx + rdx], 0x30
+    62a1:      	inc	qword ptr [rbx + 0x1000]
+    62a8:      	add	rsp, 0x48
+    62ac:      	pop	rbx
+    62ad:      	pop	r14
+    62af:      	ret
+

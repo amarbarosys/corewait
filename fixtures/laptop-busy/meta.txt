@@ -1,0 +1,6 @@
+device	laptop
+binary	cwprobe-laptop
+sha256	f559eef86d128ac9ff6387719abaf293d8136f0beafc4bc17fa9969c9645391d
+command	./cwprobe-laptop busy 
+hostbin	build/cwprobe-laptop
+date	2026-11-29T02:06:45+01:00

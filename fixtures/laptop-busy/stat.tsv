@@ -1,0 +1,14 @@
+bad	1637797
+be	16250255
+cycles	1367105100
+elapsed_us	514574
+fe	28970260
+instructions	5706133328
+ret	5421562088
+slots	5468420400
+time_us	524930
+note	Skylake topdown-* events over 4 slots per cycle, two perf stat passes of 3 counters each; backend = what fetch bubbles, retiring and bad speculation leave
+p_cycles	1000000
+p_mem	20000
+p_fe	1000000
+p_br	10000

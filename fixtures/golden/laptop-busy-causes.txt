@@ -1,0 +1,8 @@
+run: cycles 1367105100 ipc 4.17 | frontend 0.5% bad-spec 0.0% backend 0.3% retiring 99.1% (Skylake topdown-* events over 4 slots per cycle, two perf stat passes of 3 counters each; backend = what fetch bubbles, retiring and bad speculation leave)
+cause           cycles   share
+mem                  0    0.0%
+fe                   0    0.0%
+dep                  0    0.0%
+branch               0    0.0%
+busy        1369000000  100.0%
+total       1369000000  raw 1369000000

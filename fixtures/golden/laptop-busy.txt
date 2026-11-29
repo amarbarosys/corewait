@@ -1,0 +1,16 @@
+run: cycles 1367105100 ipc 4.17 | frontend 0.5% bad-spec 0.0% backend 0.3% retiring 99.1% (Skylake topdown-* events over 4 slots per cycle, two perf stat passes of 3 counters each; backend = what fetch bubbles, retiring and bad speculation leave)
+fn  99.9%  cwprobe::busy_k
+fn   0.1%  cwprobe::fill_k
+    addr   cyc%       cycles         mem        fe        br  cause  instruction
+    14e0   6.7%     92000000           0         0         0  busy   mov r10d, r8d
+    150d   6.1%     83000000           0   3000000         0  busy   mov r11, qword ptr [rdi + 8*r10 + 0x10]
+    14f3   5.9%     81000000           0         0         0  busy   mov r14, r11
+    14fa   5.8%     80000000           0         0         0  busy   xor r14, r11
+    1512   5.8%     79000000           0   4000000         0  busy   lea r11, [r11 + 4*r11]
+    1519   5.6%     77000000           0         0         0  busy   mov r10, qword ptr [rdi + 8*r10 + 0x18]
+    1503   5.5%     76000000           0         0         0  busy   shr r11, 0x7
+    1526   5.4%     74000000           0         0         0  busy   dec rsi
+    1500   5.3%     72000000           0   1000000         0  busy   mov r11, rbx
+    1507   5.2%     71000000           0         0         0  busy   xor r11, rbx
+    14f6   5.1%     70000000           0   1000000         0  busy   shr r14, 0xb
+    150a   5.1%     70000000           0         0         0  busy   add rdx, r11

@@ -1,0 +1,9 @@
+run: cycles 1038854446 ipc 3.55 | frontend 0.7% backend 14.6% retiring 56.3% (Zen 4 de_no_dispatch_per_slot and ex_ret_ops over 6 slots per cycle, the PipelineL1 events)
+energy: 53.3 J package in 0.8 s = 70.4 W avg
+cause           cycles   share
+mem                  0    0.0%
+fe                   0    0.0%
+dep                  0    0.0%
+branch               0    0.0%
+busy         654000000  100.0%
+total        654000000  raw 654000000

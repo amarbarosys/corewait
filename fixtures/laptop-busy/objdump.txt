@@ -1,0 +1,78 @@
+00000000000014c0 <cwprobe::busy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1])>:
+    14c0:      	test	rsi, rsi
+    14c3:      	jle	0x1538 <cwprobe::busy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1])+0x78>
+    14c5:      	push	r14
+    14c7:      	push	rbx
+    14c8:      	xor	r8d, r8d
+    14cb:      	xor	ecx, ecx
+    14cd:      	xor	eax, eax
+    14cf:      	xor	edx, edx
+    14d1:      	xor	r9d, r9d
+    14d4:      	nop	word ptr cs:[rax + rax]
+    14e0:      	mov	r10d, r8d
+    14e3:      	and	r10d, 0x1fc
+    14ea:      	mov	r11, qword ptr [rdi + 8*r10]
+    14ee:      	mov	rbx, qword ptr [rdi + 8*r10 + 0x8]
+    14f3:      	mov	r14, r11
+    14f6:      	shr	r14, 0xb
+    14fa:      	xor	r14, r11
+    14fd:      	add	r9, r14
+    1500:      	mov	r11, rbx
+    1503:      	shr	r11, 0x7
+    1507:      	xor	r11, rbx
+    150a:      	add	rdx, r11
+    150d:      	mov	r11, qword ptr [rdi + 8*r10 + 0x10]
+    1512:      	lea	r11, [r11 + 4*r11]
+    1516:      	add	rax, r11
+    1519:      	mov	r10, qword ptr [rdi + 8*r10 + 0x18]
+    151e:      	lea	rcx, [rcx + 8*r10]
+    1522:      	add	r8, 0x4
+    1526:      	dec	rsi
+    1529:      	jne	0x14e0 <cwprobe::busy_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1])+0x20>
+    152b:      	add	rdx, r9
+    152e:      	add	rax, rcx
+    1531:      	add	rax, rdx
+    1534:      	pop	rbx
+    1535:      	pop	r14
+    1537:      	ret
+    1538:      	xor	eax, eax
+    153a:      	ret
+    153b:      	nop	dword ptr [rax + rax]
+
+0000000000001540 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)>:
+    1540:      	test	rsi, rsi
+    1543:      	jle	0x15ca <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x8a>
+    1549:      	test	dl, 0x1
+    154c:      	je	0x1587 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x47>
+    154e:      	lea	rax, [rsi - 0x1]
+    1552:      	movabs	rcx, 0x14057b7ef767814f
+    155c:      	xor	edx, edx
+    155e:      	movabs	r8, 0x5851f42d4c957f2d
+    1568:      	nop	dword ptr [rax + rax]
+    1570:      	mov	r9, rcx
+    1573:      	and	r9, rax
+    1576:      	mov	qword ptr [rdi + 8*rdx], r9
+    157a:      	inc	rdx
+    157d:      	add	rcx, r8
+    1580:      	cmp	rsi, rdx
+    1583:      	jne	0x1570 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x30>
+    1585:      	jmp	0x15ca <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x8a>
+    1587:      	movabs	rcx, 0x139408dcbbf7a44
+    1591:      	xor	eax, eax
+    1593:      	nop	word ptr cs:[rax + rax]
+    15a0:      	mov	rdx, rcx
+    15a3:      	shl	rdx, 0xd
+    15a7:      	xor	rdx, rcx
+    15aa:      	mov	r8, rdx
+    15ad:      	shr	r8, 0x7
+    15b1:      	xor	r8, rdx
+    15b4:      	mov	rcx, r8
+    15b7:      	shl	rcx, 0x11
+    15bb:      	xor	rcx, r8
+    15be:      	mov	qword ptr [rdi + 8*rax], rcx
+    15c2:      	inc	rax
+    15c5:      	cmp	rsi, rax
+    15c8:      	jne	0x15a0 <cwprobe::fill_k(::Pointer[True, MutUntrackedOrigin, ::SIMD[DType.uint64, 1], ::Origin[True, MutUntrackedOrigin](), AddressSpace.GENERIC],::SIMD[DType.int, 1],::Bool)+0x60>
+    15ca:      	ret
+    15cb:      	nop	dword ptr [rax + rax]
+
