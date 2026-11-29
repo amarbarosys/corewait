@@ -10,7 +10,7 @@
 # corewait budget OUT FILE                      FILE lines "fn cause max-percent"; exit 1 on a breach. All three: the Mojo analyzer (build/corewait-an), src/corewait.mojo
 # corewait bw DEV                               sequential-read GB/s with 1, 2, 4 and all concurrent cwprobe stream processes
 # corewait jit OUT DUMP.txt [NAME]             OUT/NAME/ (jit): samples inside a dumped JIT buffer, one function per label (RANDOMX_JITDUMP)
-# corewait merge OUT DIR...                     add repeated recordings of one binary into OUT
+# corewait merge OUT DIR...                     add repeated recordings of one binary into OUT (other sha256 or p_* refused; runs summed)
 # corewait build DEV                            build/cwprobe-DEV, the probe cross-compiled for the device
 # corewait stat DEV OUT                         OUT/stat.tsv again from OUT/stat.raw
 # BINARY is a host ELF, unstripped; on a remote device it is pushed to the device work dir first.
@@ -288,9 +288,18 @@ bw() {
 
 # corewait merge OUT DIR...: add the samples and counts of repeated recordings of one binary (a 40 ms kernel needs many)
 merge() {
-    local out=$1; shift; mkdir -p "$out"
+    local out=${1:?usage: corewait merge OUT DIR...} d p; shift; [ $# -ge 1 ] || fail merge "usage: corewait merge OUT DIR..."
+    # one binary, one set of periods: counts of other binaries or other periods do not add up
+    for d in "${@:2}"; do
+        [ "$(gawk -F'\t' '$1 == "sha256" { print $2 }' "$1/meta.txt")" = "$(gawk -F'\t' '$1 == "sha256" { print $2 }' "$d/meta.txt")" ] || fail merge "$1 and $d differ in sha256"
+        p=$(gawk -F'\t' 'FNR == NR { if ($1 ~ /^p_/) a[$1] = $2; next } $1 ~ /^p_/ { if (!($1 in a) || a[$1] != $2) { bad = $1; exit } delete a[$1] } END { if (bad == "") for (k in a) { bad = k; break } print bad }' "$1/stat.tsv" "$d/stat.tsv")
+        [ -z "$p" ] || fail merge "$1 and $d differ in $p (record both with the same CW_DIV=N)"
+    done
+    mkdir -p "$out"
     cat "${@/%//samples.tsv}" | gawk -F'\t' -v OFS='\t' '{ c[$1 OFS $2 OFS $3] += $4 } END { for (k in c) print k, c[k] }' | sort -k1,1 -k3,3 > "$out/samples.tsv"
-    cat "${@/%//stat.tsv}" | gawk -F'\t' -v OFS='\t' '$1 ~ /^(note|p_)/ { if (!($1 in c)) c[$1] = $2; next } { c[$1] += $2 } END { for (k in c) print k, c[k] }' | sort > "$out/stat.tsv"
+    # every counter is a total over `runs` executions (a recording without a runs line is one)
+    gawk -F'\t' -v OFS='\t' 'FNR == 1 { if (NR > 1 && !r) c["runs"]++; r = 0 } $1 == "runs" { r = 1 }
+        $1 ~ /^(note|p_)/ { if (!($1 in c)) c[$1] = $2; next } { c[$1] += $2 } END { if (!r) c["runs"]++; for (k in c) print k, c[k] }' "${@/%//stat.tsv}" | sort > "$out/stat.tsv"
     { cat "$1/meta.txt"; echo "merged	$#"; } > "$out/meta.txt"; objdump_of "$(gawk -F"\t" '$1 == "hostbin" { print $2 }' "$1/meta.txt")" "$out"
 }
 
