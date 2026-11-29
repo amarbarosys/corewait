@@ -2,6 +2,8 @@
 # corewait record DEV OUT [--dso LIB|auto] [--no-stat] [--pid PID] -- [K=V ...] BINARY [ARGS...]   run BINARY (K=V: its environment) under the device's profiler, write OUT/{samples,stat}.tsv + objdump.txt + meta.txt
 #   --dso reports one loaded library of a host process (auto: the one with the most cycles; a non-ELF BINARY implies it), OUT/dsos.tsv ranks them all
 #   --no-stat skips the second run of the program; --pid samples a running process while BINARY (`sleep 60`) runs, implies --dso auto --no-stat. perf devices only
+#   a run with under 1000 cycles samples is sized: CW_DIV divides the periods, else the command repeats in one profiler session (stat.tsv: p_* used, runs R; counts are totals);
+#   an explicit CW_DIV or CW_AUTO=0 turns that off; with --no-stat or --pid it only warns
 # corewait pick OUT LIB|auto                    report another library of OUT/perf.data, without a new run
 # corewait show OUT [BINARY] [--top N] [--causes] [--fn SYMBOL] [--k K] [--bytes B --bw GBPS] [--hashes N] [--gui]
 #   --causes: cause table only; --fn: substring match; --bytes/--bw: speed-of-light line; --gui: window (build/corewait-gui, needs mojo-imkit next to this repo)
@@ -10,12 +12,13 @@
 # corewait budget OUT FILE                      FILE lines "fn cause max-percent"; exit 1 on a breach. All three: the Mojo analyzer (build/corewait-an), src/corewait.mojo
 # corewait bw DEV                               sequential-read GB/s with 1, 2, 4 and all concurrent cwprobe stream processes
 # corewait jit OUT DUMP.txt [NAME]             OUT/NAME/ (jit): samples inside a dumped JIT buffer, one function per label (RANDOMX_JITDUMP)
-# corewait merge OUT DIR...                     add repeated recordings of one binary into OUT
+# corewait merge OUT DIR...                     add repeated recordings of one binary into OUT (other sha256 or p_* refused; runs summed)
 # corewait build DEV                            build/cwprobe-DEV, the probe cross-compiled for the device
 # corewait stat DEV OUT                         OUT/stat.tsv again from OUT/stat.raw
+# corewait CMD ARG...                           a plug-in: libexec/corewait-CMD ARG... runs for any other CMD; its leading "# corewait CMD" comment lines are listed here
 # BINARY is a host ELF, unstripped; on a remote device it is pushed to the device work dir first.
 # samples.tsv: event TAB dso TAB vaddr TAB count   event in cycles|mem|fe|br, vaddr as objdump prints it, count in raw events
-# stat.tsv:    name TAB count                      cycles instructions slots fe be be_mem ret bad time_us (slots = issue slots, or cycles), note, p_ROLE
+# stat.tsv:    name TAB count                      cycles instructions slots fe be be_mem ret bad time_us elapsed_us runs (wall time; time_us is task-clock summed over threads; counts are totals over runs) (slots = issue slots, or cycles), note, p_ROLE
 set -euo pipefail
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)  # resolve the iTools symlink: build/ and pixi.toml live in the repo
 fail() { echo "FAIL $1: $2" >&2; exit 1; }
@@ -38,14 +41,14 @@ esac; }
 # role|event|period of the sampled run (CW_DIV divides the periods for short runs): cycles, memory events (one or two), one front-end event, branch misses. perf takes an event with a
 # period= term only if it is a plain name or raw cpu/event=..,umask=../ terms: the JSON-named Intel events override period= (400009).
 sample_events() { case "$1" in
-    desktop) echo "cycles|cycles|1000000 mem|ls_any_fills_from_sys.dram_io_all|10000 fe|ic_tag_hit_miss.instruction_cache_miss|1000 br|ex_ret_brn_misp|10000" ;;
+    desktop) echo "cycles|cycles|1000000 mem|event=0x44,umask=0xfe|4000 fe|ic_tag_hit_miss.instruction_cache_miss|1000 br|ex_ret_brn_misp|10000" ;;
     laptop)  echo "cycles|cycles|1000000 mem|event=0xd1,umask=0x08|20000 fe|event=0x9c,umask=0x01|1000000 br|branch-misses|10000" ;;   # l1_miss, idq_uops_not_delivered.core
     *)       echo "cycles|cpu-cycles|1000000 mem|raw-stall-backend-mem|1000000 mem|raw-bus-access-rd|1000000 fe|raw-stall-frontend|1000000 br|raw-br-mis-pred-retired|10000" ;;
 esac; }
 # role=event of the whole-run stat pass; slots=, issued= and rec= (topdown) derive bad and be, else slots = cycles * slots-per-cycle
 stat_events() { case "$1" in
-    desktop) echo "6 cycles=ls_not_halted_cyc instructions=instructions be=de_no_dispatch_per_slot.backend_stalls fe=de_no_dispatch_per_slot.no_ops_from_frontend ret=ex_ret_ops time_ms=task-clock" ;;
-    laptop)  echo "4 cycles=cycles instructions=instructions ret=topdown-slots-retired issued=topdown-slots-issued rec=topdown-recovery-bubbles ; fe=topdown-fetch-bubbles time_ms=task-clock" ;;
+    desktop) echo "6 cycles=ls_not_halted_cyc instructions=instructions be=de_no_dispatch_per_slot.backend_stalls fe=de_no_dispatch_per_slot.no_ops_from_frontend ret=ex_ret_ops time_ms=task-clock ; elapsed_ns=duration_time" ;;   # duration_time reads 0 next to other events (perf 7.3): a pass of its own
+    laptop)  echo "4 cycles=cycles instructions=instructions ret=topdown-slots-retired issued=topdown-slots-issued rec=topdown-recovery-bubbles ; fe=topdown-fetch-bubbles time_ms=task-clock ; elapsed_ns=duration_time" ;;
     *)       echo "1 cycles=cpu-cycles instructions=instructions be=raw-stall-backend fe=raw-stall-frontend be_mem=raw-stall-backend-mem" ;;   # time from simpleperf's "Total test time" line: task-clock:u is refused on some phones
 esac; }
 stat_note() { case "$1" in
@@ -55,8 +58,16 @@ stat_note() { case "$1" in
 esac; }
 
 # build/cwprobe-DEV: the probe cross-compiled for the device and linked with probes/kgen_shim.c, so it needs no Mojo runtime
+# the NDK clang of a phone target: CW_NDK, else ANDROID_NDK_HOME, else the newest under /opt/android-sdk/ndk (the root holding toolchains/)
+ndk_clang() {
+    local r=${CW_NDK:-${ANDROID_NDK_HOME:-}}
+    [ -n "$r" ] || r=$(ls -d /opt/android-sdk/ndk/*/ 2>/dev/null | sort -V | tail -1 || true)
+    echo "${r%/}/toolchains/llvm/prebuilt/linux-x86_64/bin/$1"
+}
 build() {
-    local dev=$1 o=$here/build/cwprobe-$1 mf cc=clang libs="-lm -lpthread"
+    local dev=$1 o=$here/build/cwprobe-$1 mf cc=clang libs="-lm -lpthread" ndk=""
+    case "$dev" in firestick) ndk=$(ndk_clang armv7a-linux-androideabi30-clang) ;; xiaomi|flip|oneplus) ndk=$(ndk_clang aarch64-linux-android31-clang) ;; esac
+    [ -z "$ndk" ] || [ -x "$ndk" ] || fail build "no NDK clang at $ndk (set CW_NDK)"   # before the mojo build
     case "$dev" in
         desktop) mf="--target-cpu znver4" ;;
         laptop)  mf="--target-cpu skylake" ;;
@@ -64,11 +75,11 @@ build() {
         flip)    mf="--target-triple aarch64-unknown-linux-gnu --target-cpu cortex-x2 --target-features +dotprod,+i8mm" ;;
         oneplus) mf="--target-triple aarch64-unknown-linux-gnu --target-cpu cortex-a76 --target-features +dotprod" ;;
         firestick)  # Mojo has no ARM32 target: the C twin of the probe, NDK armv7a clang
-            mkdir -p "$here/build"; /opt/android-sdk/ndk/29.0.13113456/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi30-clang -O2 -mcpu=cortex-a55 -mfpu=neon \
+            mkdir -p "$here/build"; "$ndk" -O2 -mcpu=cortex-a55 -mfpu=neon \
                 -o "$o" "$here/probes/cwprobe32.c" > "$o.link.log" 2>&1 || fail build "cc $dev: $(head -3 "$o.link.log")"; return 0 ;;
         *) fail device "unknown device '$dev'" ;;
     esac
-    [ "${mf#*aarch64}" = "$mf" ] || { cc=/opt/android-sdk/ndk/29.0.13113456/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang; libs="-pie -lm"; }
+    [ "${mf#*aarch64}" = "$mf" ] || { cc=$ndk; libs="-pie -lm"; }
     mkdir -p "$here/build"
     # shellcheck disable=SC2086
     $GW mojo build "$here/probes/cwprobe.mojo" $mf --emit object -o "$o.o" > "$o.log" 2>&1 \
@@ -132,12 +143,26 @@ record() {
     fi
     [ -n "$envs" ] && cmd="env $envs$cmd"
     cmd="$(pin_prefix "$how" "$target" "$pin") $cmd"; cmd=${cmd# }
-    "record_$kind" "$dev" "$out" "$how" "$target" "$cmd" "$name" "$(printf %q "$rwd")" "$bin"
-    if [ "$kind" = perf ]; then
-        dsos_of "$out"
-        if [ -n "$dso" ]; then bin=$(dso_path "$out" "$dso"); name=$(basename "$bin"); perf_samples "$out" "$name" "$bin" "$bin"
-        else perf_samples "$out" "$name" "$bin" ""; fi
-    fi
+    # a run with under 1000 cycles samples is too short to read: unless CW_DIV is given or CW_AUTO=0, record again with a divisor
+    # and, when that is not enough, the command repeated in one profiler session (stat.tsv counts are then totals over `runs`)
+    local bin0=$bin name0=$name cmd0=$cmd runs=1 S="" plan=""
+    while :; do
+        "record_$kind" "$dev" "$out" "$how" "$target" "$cmd" "$name0" "$(printf %q "$rwd")" "$bin0"
+        bin=$bin0; name=$name0
+        if [ "$kind" = perf ]; then
+            dsos_of "$out"
+            if [ -n "$dso" ]; then bin=$(dso_path "$out" "$dso"); name=$(basename "$bin"); perf_samples "$out" "$name" "$bin" "$bin"
+            else perf_samples "$out" "$name" "$bin" ""; fi
+        fi
+        [ -z "$plan" ] && [ -z "${CW_DIV:-}" ] && [ "${CW_AUTO:-1}" != 0 ] || break
+        S=$(cycle_samples "$out"); [ "$S" -ge 1000 ] && break
+        if [ -n "$nostat" ]; then echo "WARN record: $S cycles samples, try CW_DIV=$(((1000 + S - 1) / (S > 0 ? S : 1)))" >&2; break; fi
+        plan=$(auto_plan "$S" "$(gawk -F'\t' '$1 == "elapsed_us" { e = $2 } $1 == "time_us" { t = $2 } END { print (e > 0 ? e : t + 0) }' "$out/stat.tsv")" "$(gawk -F'\t' '$1 == "p_cycles" { print $2 }' "$out/stat.tsv")")
+        read -r CW_DIV runs <<<"$plan"
+        [ "$runs" -le 1 ] || cmd="sh -c $(printf %q "for i in \$(seq $runs); do $cmd0; done")"
+        echo "auto: CW_DIV=$CW_DIV, $runs runs (first run: $S cycles samples)"
+    done
+    [ "$runs" -le 1 ] || printf "runs\t%s\n" "$runs" >> "$out/stat.tsv"
     objdump_of "$bin" "$out"
     { echo "device	$dev"; echo "binary	$name"; echo "sha256	$(sha256sum "$bin" | cut -d' ' -f1)"
       echo "command	$cmd"; echo "hostbin	$(readlink -f "$bin")"; echo "date	$(date -Is)"; } > "$out/meta.txt"
@@ -146,28 +171,75 @@ record() {
 # ELF vaddr minus file offset of the executable segment: perf gives file offsets, objdump prints vaddrs
 vaddr_delta() { llvm-readelf -lW "$1" | gawk '/^ *LOAD/ && / E / { print strtonum($3) - strtonum($2); exit }'; }
 
-# OUT/objdump.txt: llvm-objdump of BIN, kept to the functions that hold samples (intel syntax: destination first, as on ARM)
+# OUT/objdump.txt: the disassembly of BIN kept to the blocks (functions) that hold samples (intel syntax: destination first, as on ARM).
+# The sampled symbols are found with llvm-nm and only their address ranges are disassembled (a 172 MB library takes 54 s whole);
+# a sampled address without a covering symbol, or CW_OBJDUMP=full, takes the whole-file pass (the oracle of checks/record.sh).
 objdump_of() {
-    local dis="llvm-objdump -d --no-show-raw-insn --x86-asm-syntax=intel"
-    [ "$($dis "$1" 2>/dev/null | head -5 | wc -l)" -ge 4 ] || dis="objdump -d --no-show-raw-insn -M intel"   # llvm prints nothing for some stripped system libraries
-    $dis "$1" | gawk -v samples="$2/samples.tsv" '
-        BEGIN { while ((getline l < samples) > 0) { split(l, f, "\t"); hit[f[3]] = 1 } }
-        function flush() { if (keep) printf "%s", blk; blk = ""; keep = 0 }
-        /^[0-9a-f]+ </ { flush() }
-        { blk = blk $0 "\n" }
-        /^ +[0-9a-f]+:/ { a = $1; sub(/:$/, "", a); if (a in hit) keep = 1 }
-        END { flush() }' > "$2/objdump.txt.new"
-    [ -s "$2/objdump.txt.new" ] || { rm -f "$2/objdump.txt.new"; fail objdump "no sampled address of $2/samples.tsv found in $1"; }
-    mv "$2/objdump.txt.new" "$2/objdump.txt"
+    local bin=$1 out=$2 dis="llvm-objdump -d --no-show-raw-insn --x86-asm-syntax=intel" gnu="objdump -d --no-show-raw-insn -M intel" rg
+    if [ "${CW_OBJDUMP:-}" != full ] && rg=$(objdump_ranges "$bin" "$out/samples.tsv"); then   # llvm prints nothing for some stripped system libraries: GNU objdump then
+        objdump_ranged "$dis" "$bin" "$out" "$rg" && return 0; objdump_ranged "$gnu" "$bin" "$out" "$rg" && return 0
+    fi
+    [ "$($dis "$bin" 2>/dev/null | head -5 | wc -l)" -ge 4 ] || dis=$gnu
+    $dis "$bin" | gawk -v samples="$out/samples.tsv" "$OBJDUMP_KEEP" > "$out/objdump.txt.new"
+    [ -s "$out/objdump.txt.new" ] || { rm -f "$out/objdump.txt.new"; fail objdump "no sampled address of $out/samples.tsv found in $bin"; }
+    mv "$out/objdump.txt.new" "$out/objdump.txt"
+}
+# the blocks of a disassembly (a label line starts one) that hold a sampled address; strict (ranged chunks, one file each): every
+# sampled address must be found, and a chunk's lead-in lines are dropped
+OBJDUMP_KEEP='
+    BEGIN { while ((getline l < samples) > 0) { split(l, f, "\t"); hit[f[3]] = 1 } }
+    function flush() { if (keep) { if (strict && blk !~ /\n\n$/) blk = blk "\n"; printf "%s", blk }; blk = ""; keep = 0 }
+    strict && FNR == 1 { flush() }
+    /^[0-9a-f]+ </ { flush() }
+    { blk = blk $0 "\n" }
+    /^ +[0-9a-f]+:/ { a = $1; sub(/:$/, "", a); if (a in hit) { keep = 1; seen[a] = 1 } }
+    END { flush(); if (strict) { for (a in hit) if (!(a in seen)) exit 1 } }'
+# "START STOP" address ranges (0x hex, at most 32) of the symbols that hold the sampled addresses of SAMPLES: each from the symbol at or
+# below the address to the next symbol, near ranges joined. Fails when an address has no covering symbol or the range would end at an
+# executable section start or end that another executable section follows (the whole-file pass prints that section heading inside the block)
+objdump_ranges() {
+    local nm="llvm-nm --defined-only -n" syms secs
+    syms=$({ $nm "$1" 2>/dev/null || true; $nm -D "$1" 2>/dev/null || true; } | gawk '$2 ~ /^[TtWwi]$/ && $3 !~ /^\$/ { print $1 }' | sort -u)
+    [ -n "$syms" ] || return 1
+    secs=$(llvm-readelf -SW "$1" 2>/dev/null | gawk '{ sub(/^ *\[ *[0-9]+\] */, "") } $2 == "PROGBITS" && $7 ~ /X/ { print $3, $5 }')
+    gawk -v samples="$2" '
+        BEGIN { while ((getline l < samples) > 0) { split(l, f, "\t"); a = strtonum("0x" f[3]); if (!(a in seen)) { seen[a] = 1; na++; sa[na] = a } } }
+        ARGIND == 1 { a = strtonum("0x" $1); e = a + strtonum("0x" $2); sec[a] = sec[e] = 1; if (e > last) last = e; b[a] = b[e] = 1; next }   # section starts and ends bound the ranges too
+        { b[strtonum("0x" $1)] = 1 }
+        END { for (x in b) s[++n] = x + 0; asort(s)
+              for (k = 1; k <= na; k++) { a = sa[k]; lo = 1; hi = n; i = 0
+                  while (lo <= hi) { m = int((lo + hi) / 2); if (s[m] <= a) { i = m; lo = m + 1 } else hi = m - 1 }
+                  if (i == 0 || i == n || ((s[i + 1] in sec) && s[i + 1] != last)) exit 1
+                  hit[i] = 1 }
+              for (g = 65536; ; g *= 8) { c = 0
+                  for (i = 1; i < n; i++) if (i in hit) { if (c && s[i] - en[c] <= g) en[c] = s[i + 1]; else { c++; st[c] = s[i]; en[c] = s[i + 1] } }
+                  if (c <= 32) break }
+              for (i = 1; i <= c; i++) printf "0x%x 0x%x\n", st[i], en[i] }' <(printf '%s\n' "$secs") <(printf '%s\n' "$syms")
+}
+# disassemble each range with DIS (parallel), keep the sampled blocks; fails (the caller takes the whole-file pass) when a sampled address is missing
+objdump_ranged() {
+    local dis=$1 bin=$2 out=$3 d=$3/.od i=0 s e
+    rm -rf "$d"; mkdir -p "$d"
+    while read -r s e; do
+        i=$((i + 1)); $dis --start-address="$s" --stop-address="$e" "$bin" > "$d/$(printf %03d $i)" 2>/dev/null &
+        [ "$(jobs -rp | wc -l)" -lt "$(nproc)" ] || wait -n || true
+    done <<<"$4"
+    wait || true
+    gawk -v samples="$out/samples.tsv" -v strict=1 "$OBJDUMP_KEEP" "$d"/* > "$out/objdump.txt.new" || { rm -rf "$d" "$out/objdump.txt.new"; return 1; }
+    rm -rf "$d"
+    [ -s "$out/objdump.txt.new" ] || { rm -f "$out/objdump.txt.new"; return 1; }
+    mv "$out/objdump.txt.new" "$out/objdump.txt"
 }
 
 # OUT/stat.tsv from the stat pass's csv ($1 = column holding the event name)
 stat_tsv() {
     local dev=$1 out=$2 col=$3 w tbl; read -r w tbl <<<"$(stat_events "$dev")"
-    gawk -F, -v tbl="$tbl" -v w="$w" -v col="$col" 'BEGIN { n = split(tbl, a, " "); for (i = 1; i <= n; i++) { split(a[i], kv, "="); role[kv[2] ":u"] = kv[1] } }
+    gawk -F, -v tbl="$tbl" -v w="$w" -v col="$col" 'BEGIN { n = split(tbl, a, " "); for (i = 1; i <= n; i++) { split(a[i], kv, "="); role[kv[2] ":u"] = kv[1]; role[kv[2]] = kv[1] } }   # duration_time takes no :u
         $col in role && $1 ~ /^[0-9.]+$/ { v[role[$col]] = $1 }   # "<not counted>", "<not supported>": the role stays out
         /^Total test time/ { v["time_ms"] = $2 * 1000 }
         END { v["time_us"] = int(v["time_ms"] * 1000); delete v["time_ms"]
+              # wall time of the program: perf stat duration_time, simpleperf total test time
+              if ("elapsed_ns" in v) { if (v["elapsed_ns"] > 0) v["elapsed_us"] = int(v["elapsed_ns"] / 1000); delete v["elapsed_ns"] } else if (v["time_us"] > 0 && col == 2) v["elapsed_us"] = v["time_us"]
               if (!("slots" in v)) v["slots"] = v["cycles"] * w
               if ("issued" in v && "ret" in v && "rec" in v) { v["bad"] = v["issued"] - v["ret"] + v["rec"]; if ("fe" in v) v["be"] = v["slots"] - v["fe"] - v["ret"] - v["bad"] }
               else if (!("ret" in v) && "fe" in v && "be" in v) v["ret"] = v["slots"] - v["fe"] - v["be"]
@@ -182,18 +254,21 @@ record_perf() {
         IFS="|" read -r role e p <<<"$spec"; p=$((p / ${CW_DIV:-1}))
         if [ "${e#*=}" = "$e" ]; then ev="$ev -e '$e/period=$p,name=$role/u'"; else ev="$ev -e 'cpu/$e,period=$p,name=$role/u'"; fi
     done
-    local e0 t0 e1 t1 rapl=/sys/class/powercap/intel-rapl:0/energy_uj
-    [ "$how" = local ] && [ -r $rapl ] && { e0=$(cat $rapl); t0=$(date +%s%6N); }
+    local e0 t0 e1 t1 rapl=${CW_RAPL:-/sys/class/powercap/intel-rapl:0/energy_uj}
+    rm -f "$out/energy.tsv"   # a second pass of the same OUT must not keep the first one's
+    if [ "$how" = local ] && [ -r "$rapl" ]; then e0=$(cat "$rapl"); t0=$(date +%s%6N)
+    elif [ "$how" = local ] && [ -e "$rapl" ] && [ -z "${RAPL_NOTED:-}" ]; then RAPL_NOTED=1; echo "note: no energy line: $rapl is not readable" >&2; fi   # powercap files are root only on some kernels
     dsh "$how" "$target" "perf record -q -o $rwd/perf.data $ev ${pid:+-p $pid} -- $cmd" > "$out/run.txt" 2>&1 \
         || fail record "perf record: $(tail -3 "$out/run.txt")"
     if [ -n "${e0:-}" ]; then  # package energy over the sampled run (counter wraps at max_energy_range_uj)
-        e1=$(cat $rapl); t1=$(date +%s%6N); [ "$e1" -ge "$e0" ] || e1=$((e1 + $(cat ${rapl%/*}/max_energy_range_uj)))
+        e1=$(cat "$rapl"); t1=$(date +%s%6N); [ "$e1" -ge "$e0" ] || e1=$((e1 + $(cat "${rapl%/*}/max_energy_range_uj")))
         printf "energy_uj\t%s\nwall_us\t%s\n" $((e1 - e0)) $((t1 - t0)) > "$out/energy.tsv"
     fi
     read -r w tbl <<<"$(stat_events "$dev")"
     dsh "$how" "$target" "rm -f $rwd/stat.raw; touch $rwd/stat.raw"   # one perf stat pass per ";" group: more events than counters would multiplex and skew the shares
     [ -n "$nostat" ] || for spec in $tbl ";"; do
         if [ "$spec" = ";" ]; then dsh "$how" "$target" "perf stat -x, --append -o $rwd/stat.raw $st -- $cmd" > /dev/null 2>&1 || fail record "perf stat"; st=""
+        elif [ "${spec#*=}" = duration_time ]; then st="$st -e duration_time"
         else st="$st -e ${spec#*=}:u"; fi
     done
     [ "$how" = local ] || get "$how" "$target" "$DWD" "$out" perf.data stat.raw
@@ -202,6 +277,15 @@ record_perf() {
     return 0
 }
 
+# cycles samples in OUT/samples.tsv (counts are raw events: samples times the period of stat.tsv)
+cycle_samples() { gawk -F'\t' 'FNR == NR { if ($1 == "p_cycles") p = $2; next } $1 == "cycles" { c += $4 } END { printf "%d\n", (p > 0 ? c / p : 0) }' "$1/stat.tsv" "$1/samples.tsv"; }
+# "DIV RUNS" for a run of S cycles samples in T microseconds at period P: the divisor that reaches 1000 samples at under about 20 kHz, else
+# that divisor and as many runs as reach 1000 (at most 10 s of them). T holds the start of the program, so the rate is also bounded by
+# the period: 250000 cycles is 20 kHz at 5 GHz (a divisor of 136 on a phone dropped a third of the samples)
+auto_plan() { gawk -v s="$1" -v t="$2" -v p="$3" 'BEGIN { if (s < 1) s = 1; if (t < 1) t = 1
+    nmax = int(20000 * t / 1e6 / s); if (nmax > int(p / 250000)) nmax = int(p / 250000); if (nmax < 1) nmax = 1; n = int((1000 + s - 1) / s); if (n > nmax) n = nmax
+    r = 1; if (s * n < 1000) { r = int((1000 + s * n - 1) / (s * n)); cap = int(10e6 / t); if (cap < 1) cap = 1; if (r > cap) r = cap }
+    print n, r }'; }
 # OUT/dsos.tsv: percent TAB cycles TAB path, hottest first, from OUT/perf.data
 dsos_of() {
     perf script -i "$1/perf.data" -F event,period,ip,dso 2> /dev/null | gawk -v OFS='\t' '
@@ -285,9 +369,18 @@ bw() {
 
 # corewait merge OUT DIR...: add the samples and counts of repeated recordings of one binary (a 40 ms kernel needs many)
 merge() {
-    local out=$1; shift; mkdir -p "$out"
+    local out=${1:?usage: corewait merge OUT DIR...} d p; shift; [ $# -ge 1 ] || fail merge "usage: corewait merge OUT DIR..."
+    # one binary, one set of periods: counts of other binaries or other periods do not add up
+    for d in "${@:2}"; do
+        [ "$(gawk -F'\t' '$1 == "sha256" { print $2 }' "$1/meta.txt")" = "$(gawk -F'\t' '$1 == "sha256" { print $2 }' "$d/meta.txt")" ] || fail merge "$1 and $d differ in sha256"
+        p=$(gawk -F'\t' 'FNR == NR { if ($1 ~ /^p_/) a[$1] = $2; next } $1 ~ /^p_/ { if (!($1 in a) || a[$1] != $2) { bad = $1; exit } delete a[$1] } END { if (bad == "") for (k in a) { bad = k; break } print bad }' "$1/stat.tsv" "$d/stat.tsv")
+        [ -z "$p" ] || fail merge "$1 and $d differ in $p (record both with the same CW_DIV=N)"
+    done
+    mkdir -p "$out"
     cat "${@/%//samples.tsv}" | gawk -F'\t' -v OFS='\t' '{ c[$1 OFS $2 OFS $3] += $4 } END { for (k in c) print k, c[k] }' | sort -k1,1 -k3,3 > "$out/samples.tsv"
-    cat "${@/%//stat.tsv}" | gawk -F'\t' -v OFS='\t' '$1 ~ /^(note|p_)/ { if (!($1 in c)) c[$1] = $2; next } { c[$1] += $2 } END { for (k in c) print k, c[k] }' | sort > "$out/stat.tsv"
+    # every counter is a total over `runs` executions (a recording without a runs line is one)
+    gawk -F'\t' -v OFS='\t' 'FNR == 1 { if (NR > 1 && !r) c["runs"]++; r = 0 } $1 == "runs" { r = 1 }
+        $1 ~ /^(note|p_)/ { if (!($1 in c)) c[$1] = $2; next } { c[$1] += $2 } END { if (!r) c["runs"]++; for (k in c) print k, c[k] }' "${@/%//stat.tsv}" | sort > "$out/stat.tsv"
     { cat "$1/meta.txt"; echo "merged	$#"; } > "$out/meta.txt"; objdump_of "$(gawk -F"\t" '$1 == "hostbin" { print $2 }' "$1/meta.txt")" "$out"
 }
 
@@ -344,7 +437,9 @@ jit() {
 
 cmd=${1:-}; shift || true
 # -h/--help anywhere (top level or after a subcommand): print the header usage instead of failing on a missing arg
-for x in "$cmd" "$@"; do case "$x" in -h|--help|help) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;; esac; done
+for x in "$cmd" "$@"; do case "$x" in -h|--help|help) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
+    # plug-ins: the leading "# corewait ..." lines of libexec/corewait-CMD
+    for p in "$here"/libexec/corewait-*; do [ -x "$p" ] && gawk '/^#!/ { next } /^# corewait / { print substr($0, 3); next } /^#/ { next } { exit }' "$p"; done; exit 0 ;; esac; done
 case "$cmd" in
     record) record "$@" ;;
     bw)     bw "$@" ;;
@@ -357,5 +452,6 @@ case "$cmd" in
     show)   prep "$1" "${2:-}"; gpu_wait_note "$1"; an show "$@" ;;
     diff)   prep "$1" "${3:-}"; prep "${2:-}" "${4:-}"; an diff "$@" ;;
     budget) an budget "$@" ;;
-    *) fail usage "corewait record|pick|show|diff|budget|bw|jit|merge|build|stat ... (corewait --help)" ;;
+    *) if [[ $cmd =~ ^[a-z][a-z0-9_-]*$ ]] && [ -x "$here/libexec/corewait-$cmd" ]; then exec "$here/libexec/corewait-$cmd" "$@"; fi   # a plug-in: libexec/corewait-CMD
+       fail usage "corewait record|pick|show|diff|budget|bw|jit|merge|build|stat ... (corewait --help; plug-ins: libexec/corewait-CMD)" ;;
 esac

@@ -38,6 +38,19 @@ column that matches the question (a single-threaded kernel: 1t; a threaded one: 
 | OnePlus (A76) | oneplus | adb `$CW_ONEPLUS_ADB` | simpleperf | the phone set; Android 12 simpleperf: no `report --print-event-count`, record uses `-n` |
 | Fire TV Stick 4K 2nd gen (A55, armv8l) | firestick | adb `$CW_FIRESTICK_ADB` (USB) | simpleperf (Android 11) | cpu-cycles, instructions, raw-stall-backend, raw-stall-frontend, raw-bus-access-rd, raw-br-mis-pred-retired, raw-l1d-cache-refill; `raw-stall-backend-mem` reads 0 |
 
+What the `mem` samples count (the sampled event of the `mem` role in `corewait`, period in raw events):
+
+| device | `mem` event | counts | period |
+|---|---|---|---|
+| desktop (Zen 4) | raw `event=0x44,umask=0xfe` (`ls_any_fills_from_sys`) | every cache fill from beyond the local L2: L3, another CCX, DRAM | 4000 |
+| laptop (Skylake) | raw `event=0xd1,umask=0x08` (`mem_load_retired.l1_miss`) | loads that missed L1 | 20000 |
+| phones, Fire TV Stick | `raw-stall-backend-mem` and `raw-bus-access-rd` (two sampled events in one role) | cycles the backend stalls on memory, plus bus read accesses | 1000000 each |
+
+The desktop used to count `ls_any_fills_from_sys.dram_io_all`, DRAM fills only: a miss stream that fits the 96 MB L3
+(chase over 16 MB or 4 MB) had no `mem` samples and read `dep`. On the Fire TV Stick `raw-stall-backend-mem` reads 0, so
+only the bus reads count there. `stat.tsv` also holds `elapsed_us`, the wall time of the run (`perf stat duration_time`;
+simpleperf: the total test time), next to `time_us`, the task-clock summed over threads.
+
 ## Fire TV Stick (firestick)
 
 - The stick runs a 32-bit userland on a 64-bit core (`uname -m` armv8l, ABI armeabi-v7a), so no aarch64 binary runs.

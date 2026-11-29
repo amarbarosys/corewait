@@ -68,6 +68,10 @@ again, `diff`, then write a budget file for CI.
   Read `OUT/dsos.tsv`, then `./corewait pick OUT LIB`. A BLAS or OpenMP pool spins when idle and tops
   the list: set `OPENBLAS_NUM_THREADS=1` or `OMP_WAIT_POLICY=passive` as `K=V`. `--pid PID -- sleep 60`
   samples a running server.
+- **Auto sizing.** A run with under 1000 cycles samples is sized by `record` itself: it prints `auto: CW_DIV=N, R runs` and
+  repeats the command R times in one session; `stat.tsv` counts are totals over `runs`. `CW_AUTO=0` or an explicit
+  `CW_DIV` turns it off, `--no-stat` and `--pid` only print `WARN record: ... try CW_DIV=N`. `merge` refuses other
+  binaries and other periods: record every part with the same `CW_DIV`.
 - **JIT code.** `./corewait jit OUT DUMP.txt [NAME]` reports the samples inside a dumped JIT buffer, one function per label; then `./corewait show OUT/NAME`.
 - **Energy.** A local perf record carries RAPL package energy: `show OUT --hashes N` prints J, W and mJ per hash (3 decimals, per run).
   A recording without it prints `WARN --hashes: no energy in this recording`.

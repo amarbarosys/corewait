@@ -63,6 +63,18 @@ under Limits.
 - **Registers masked in `diff`.** A rebuild often renames registers. Masking them keeps the rows aligned, so
   a delta shows a change in the code.
 - **One period per event role.** `CW_DIV` shortens all periods for a short kernel; `merge` adds runs.
+- **Short runs are sized by `record`.** Under 1000 cycles samples one divisor goes through the same `CW_DIV` path,
+  and when 20 kHz cannot reach 1000 the command repeats in one profiler session. Sizing is on cycles samples only: a
+  per-role period would fire on every 0.5 s probe. Every counter in `stat.tsv` is a total over `runs`, so `merge`
+  (which refuses other binaries and other periods) and auto repeats write the same field and the analyzer divides once.
+- **`mem` on the desktop counts every fill past the local L2** (raw event 0x44, umask 0xfe), not DRAM fills only: a miss
+  stream that fits the 96 MB L3 has no DRAM fills and read `dep`. The cost is a larger count on kernels near L2 size
+  (branchy), so the period is a compromise (4000: chase over 16 MB gets over 1000 samples, branchy stays `branch`).
+- **Only the sampled symbols are disassembled.** `llvm-nm` gives the symbol ranges that hold samples and the
+  disassembler runs on those ranges; the same block filter keeps the output equal to the whole-file pass
+  (`CW_OBJDUMP=full`, the oracle in `checks/record.sh`). A sampled address with no covering symbol takes the whole pass.
+- **Plug-ins are files.** An unknown command runs `libexec/corewait-CMD`, and `--help` lists its `# corewait` comment
+  lines, so a new mode needs no edit of the driver.
 - **User-space events only (`:u`).** Kernel samples and system-wide counters need root on the phones, so each
   command profiles a program it starts, or a `--pid` it is given.
 - **One runner per phone.** `record` and `bw` hold a lock file for the whole command.
