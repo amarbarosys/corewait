@@ -275,6 +275,14 @@ echo "ok 14e diff: clone suffixes do not change a function's name, show keeps th
 [ "$(./corewait show fixtures/desktop-chase --hashes 5 | grep -c '^WARN --hashes')" = 1 ] || fail warn "--hashes on a recording without energy did not warn"
 [ "$(./corewait show fixtures/energy --hashes 1000 | grep -c '^WARN --hashes')" = 0 ] || fail warn "--hashes warned on a recording with energy"
 echo "ok 14f WARN: a noise floor with no cause, --hashes without energy (no golden table gained a WARN: step 3)"
+# 14g. forms that read their destination are a dependence: x86 vpdp* vpmadd52* vpternlog*, AArch64 fmla fmls mla mls sdot udot saba
+#      uaba bsl bit bif movk ins (each fixture function is a pair of one form in a loop, both rows sampled)
+./corewait show fixtures/idiom/vnni --top 20 > .work/idiom-vnni.txt
+[ "$(grep -c ' dep ' .work/idiom-vnni.txt)" = 6 ] || fail idiom "vpdp/vpmadd52/vpternlog rows not dep: $(grep -c ' dep ' .work/idiom-vnni.txt) of 6"
+./corewait show fixtures/idiom/a64rmw --top 30 > .work/idiom-a64.txt
+[ "$(grep -c ' dep ' .work/idiom-a64.txt)" = 26 ] || fail idiom "AArch64 accumulate forms not dep: $(grep -c ' dep ' .work/idiom-a64.txt) of 26 rows"
+./corewait show fixtures/lcd/neon --causes | gawk '$1 ~ /^(mem|fe|dep|branch|busy)$/ && $2+0>best {best=$2+0; got=$1} END{exit got!="dep"}' || fail idiom "a fmla v0 chain in a loop is not dep"
+echo "ok 14g read-destination forms: vpdp*, vpmadd52*, vpternlog*, AArch64 fmla ... ins are dep"
 # 15. bw cleans up when interrupted: no stream waiter may outlive it (a leftover holds the binary, next upload fails)
 # needs the desktop probe (clang), like the record step: CW_NO_RECORD skips it
 if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; hook; echo "ALL OK"; exit 0; fi

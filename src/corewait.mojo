@@ -94,14 +94,16 @@ def writes_nothing(mn: String) -> Bool:
 
 
 def rmw(mn: String, dest: String, ops: String) -> Bool:
-    """x86 two-operand forms read their destination (add rax, rcx; inc rax; vfmadd231): AArch64 and VEX three-operand forms do not."""
+    """Forms that read their destination: x86 two-operand forms (add rax, rcx; inc rax), the VEX accumulators (vfmadd231, vpdp*,
+    vpmadd52*, vpternlog*) and the AArch64 accumulate, insert and bit-select forms (fmla, mla, sdot, saba, bsl, movk, ins).
+    AArch64 and VEX three-operand forms otherwise do not."""
     var x86 = dest.startswith("r") or dest.startswith("e") or dest.startswith("xmm") or dest.startswith("ymm") or dest.startswith("zmm")
     for g in ["al", "ah", "bl", "bh", "cl", "ch", "dl", "dh", "ax", "bx", "cx", "dx", "si", "di", "bp", "sil", "dil", "bpl"]:
         x86 = x86 or dest == g
     if not x86:
-        return False
+        return mn in ["fmla", "fmls", "mla", "mls", "sdot", "udot", "saba", "uaba", "bsl", "bit", "bif", "movk", "ins"]
     if mn.startswith("v"):
-        return mn.startswith("vfm") or mn.startswith("vfnm") or mn.startswith("vperm") and (mn.find("2") >= 0)
+        return mn.startswith("vfm") or mn.startswith("vfnm") or mn.startswith("vperm") and (mn.find("2") >= 0) or mn.startswith("vpdp") or mn.startswith("vpmadd52") or mn.startswith("vpternlog")
     var writes = mn.startswith("mov") or mn.startswith("lea") or mn.startswith("set") or mn.startswith("cvt") or mn.startswith("pop") or mn.startswith("lzcnt") or mn.startswith("tzcnt") or mn.startswith("popcnt") or mn.startswith("bs") or mn.startswith("pshuf") or mn.startswith("sqrt") or mn.startswith("rdtsc") or mn.startswith("cpuid")
     var n = 1
     for c in ops.as_bytes():
@@ -240,7 +242,7 @@ def load_insns(mut an: Analysis, path: String) raises:
         var store = first.find("ptr [") >= 0 and (mn.startswith("mov") or mn.startswith("vmov") or mn.startswith("vpmov") or mn.find("extr") >= 0 or mn.startswith("set") or mn.find("cvtps2ph") >= 0 or mn.find("maskmov") >= 0 or mn.find("compress") >= 0 or mn.find("scatter") >= 0)
         var ld = (mn.startswith("ld") or (ops.find("ptr [") >= 0 and not store)) and not br
         var dest = String("")
-        if not writes_nothing(mn) and not br and first.byte_length() > 0 and first.find("[") < 0:
+        if not writes_nothing(mn) and not br and first.byte_length() > 0 and first.find("ptr [") < 0 and not first.startswith("["):
             var c0 = first.as_bytes()[0]
             var ft = tokens(String(first))  # "v0.4s" and "{v0.4s": the register is the first token
             if c0 != 35 and not (c0 >= 48 and c0 <= 57) and len(ft) > 0:
