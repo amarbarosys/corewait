@@ -116,7 +116,7 @@ echo "ok 6 budget: pass.txt exits 0, fail.txt exits 1"
 # 7. speed of light: show --bytes/--bw on the desktop stream fixture agrees with the probe's own GB/s and matches the frozen line
 bytes=$(gawk '{ for (i = 1; i < NF; i++) if ($i == "steps") print $(i + 1) }' fixtures/desktop-stream/run.txt)
 probe=$(gawk '/GBps/ { print $NF }' fixtures/desktop-stream/run.txt)
-bw=$(gawk -F'|' '$2 == " desktop " { gsub(/ /, "", $4); print $4 }' docs/DEVICES.md)
+bw=$(gawk -F'|' '$2 == " desktop " { gsub(/ /, "", $4); print $4; exit }' docs/DEVICES.md)  # the bandwidth table comes first
 ./corewait show fixtures/desktop-stream --fn stream_k --bytes "$bytes" --bw "$bw" --top 3 > .work/sol.txt
 if [ -n "${FREEZE:-}" ]; then cp .work/sol.txt fixtures/golden/desktop-stream-sol.txt; fi
 cmp -s .work/sol.txt fixtures/golden/desktop-stream-sol.txt || fail golden "the sol output differs"
