@@ -1,0 +1,6 @@
+device	desktop
+binary	fpsum
+sha256	17b4909b7edf2ac97d332c52e55068002727021de6260b58343cd0429c8530de
+command	fpsum
+hostbin	fpsum
+date	2026-11-29T00:36:28+01:00

@@ -3,8 +3,8 @@
 # Joins OUT/samples.tsv to OUT/objdump.txt by address: one row per instruction, with a cause on each row.
 #   skid rule: a sample lands up to K instructions after its cause, so the cycles and memory (or branch-miss) events of a
 #   row go to the nearest preceding load (branch) in the same function; --k 0 turns the rule off.
-#   causes, first match wins: mem (memory event charged), branch, dep (the row, or the one before it, reads a register one of
-#   the 3 rows before it wrote), fe (front-end event), busy (the rest).
+#   causes, first match wins: mem (memory event charged), branch, dep (the row is in a loop whose loop-carried chain is
+#   latency-bound: a chain of at least 2 above a quarter of the loop's rows), fe (front-end event), busy (the rest).
 from std.collections import Dict
 from std.os import getenv, stat
 from std.os.path import dirname, exists
@@ -67,7 +67,7 @@ struct Insn(Copyable, Movable):
     var text: String
     var load: Bool
     var branch: Bool
-    var dep: Bool  # the row reads a register written by one of the 3 rows before it, or by itself
+    var dep: Bool  # the row is in a loop whose loop-carried chain is latency-bound (mark_loops)
     var cyc: Int
     var mem: Int
     var fe: Int
@@ -94,14 +94,16 @@ def writes_nothing(mn: String) -> Bool:
 
 
 def rmw(mn: String, dest: String, ops: String) -> Bool:
-    """x86 two-operand forms read their destination (add rax, rcx; inc rax; vfmadd231): AArch64 and VEX three-operand forms do not."""
+    """Forms that read their destination: x86 two-operand forms (add rax, rcx; inc rax), the VEX accumulators (vfmadd231, vpdp*,
+    vpmadd52*, vpternlog*) and the AArch64 accumulate, insert and bit-select forms (fmla, mla, sdot, saba, bsl, movk, ins).
+    AArch64 and VEX three-operand forms otherwise do not."""
     var x86 = dest.startswith("r") or dest.startswith("e") or dest.startswith("xmm") or dest.startswith("ymm") or dest.startswith("zmm")
     for g in ["al", "ah", "bl", "bh", "cl", "ch", "dl", "dh", "ax", "bx", "cx", "dx", "si", "di", "bp", "sil", "dil", "bpl"]:
         x86 = x86 or dest == g
     if not x86:
-        return False
+        return mn in ["fmla", "fmls", "mla", "mls", "sdot", "udot", "saba", "uaba", "bsl", "bit", "bif", "movk", "ins"]
     if mn.startswith("v"):
-        return mn.startswith("vfm") or mn.startswith("vfnm") or mn.startswith("vperm") and (mn.find("2") >= 0)
+        return mn.startswith("vfm") or mn.startswith("vfnm") or mn.startswith("vperm") and (mn.find("2") >= 0) or mn.startswith("vpdp") or mn.startswith("vpmadd52") or mn.startswith("vpternlog")
     var writes = mn.startswith("mov") or mn.startswith("lea") or mn.startswith("set") or mn.startswith("cvt") or mn.startswith("pop") or mn.startswith("lzcnt") or mn.startswith("tzcnt") or mn.startswith("popcnt") or mn.startswith("bs") or mn.startswith("pshuf") or mn.startswith("sqrt") or mn.startswith("rdtsc") or mn.startswith("cpuid")
     var n = 1
     for c in ops.as_bytes():
@@ -212,14 +214,215 @@ struct Lines:
         return True
 
 
+def gp4(c: UInt8) -> Int:
+    """a b c d -> the x86 register number of rax rbx rcx rdx."""
+    return 0 if c == 97 else (3 if c == 98 else (1 if c == 99 else (2 if c == 100 else -1)))
+
+
+def reg_id(t: String) -> Int:
+    """One id per physical register, whatever the width: rax/eax/ax/al = 0, r8/r8d/r8w/r8b = 8, x0/w0 = 0, sp = 31,
+    v0/q0/d0/s0/xmm0/ymm0/zmm0 = 32, k0 = 64. -1 for a name that is no register or reads nothing (xzr, rip)."""
+    var b = t.as_bytes()
+    var n = len(b)
+    if n < 2 or n > 6:
+        return -1
+    var c0 = b[0]
+    var c1 = b[1]
+    if c1 < 48 or c1 > 57:
+        if n == 2:
+            if c1 == 120 or c1 == 108 or c1 == 104:  # ax al ah ... dx dl dh
+                return gp4(c0)
+            return 6 if t == "si" else (7 if t == "di" else (5 if t == "bp" else (31 if t == "sp" else -1)))
+        if n == 3:
+            if (c0 == 114 or c0 == 101) and b[2] == 120:  # rax eax ...
+                return gp4(c1)
+            if t == "rsp" or t == "esp" or t == "spl" or t == "wsp":
+                return 31
+            if t == "rbp" or t == "ebp" or t == "bpl":
+                return 5
+            if t == "rsi" or t == "esi" or t == "sil":
+                return 6
+            if t == "rdi" or t == "edi" or t == "dil":
+                return 7
+            return -1
+        if n >= 4 and c1 == 109 and b[2] == 109 and (c0 == 120 or c0 == 121 or c0 == 122):  # xmm ymm zmm
+            var v = 0
+            for i in range(3, n):
+                if b[i] < 48 or b[i] > 57:
+                    return -1
+                v = v * 10 + Int(b[i] - 48)
+            return 32 + v if v < 32 else -1
+        return -1
+    var v = 0
+    var e = n
+    if n > 2 and c0 == 114 and (b[n - 1] == 100 or b[n - 1] == 119 or b[n - 1] == 98):  # r8d r8w r8b
+        e = n - 1
+    for i in range(1, e):
+        if b[i] < 48 or b[i] > 57:
+            return -1
+        v = v * 10 + Int(b[i] - 48)
+    if c0 == 114:
+        return v if v >= 8 and v < 16 else -1
+    if c0 == 120 or c0 == 119:  # x0 w0
+        return v if v < 31 else -1
+    if c0 == 107:  # k0
+        return 64 + v if v < 8 else -1
+    if c0 == 118 or c0 == 113 or c0 == 100 or c0 == 115 or c0 == 104 or c0 == 98:  # v q d s h b
+        return 32 + v if v < 32 else -1
+    return -1
+
+
+def lat_of(mn: String) -> Int:
+    """Latency class of an instruction on a dependence chain, in cycles: int ALU, mov, lea, shift, logic 1; multiply 3;
+    FP and FMA 4; divide and square root 15. A fixed class per mnemonic, not a per-CPU table."""
+    if mn.find("div") >= 0 or mn.find("sqrt") >= 0:
+        return 15
+    var n = String(mn[byte=1:]) if mn.startswith("v") else mn
+    if mn.startswith("fmov") or mn.startswith("fabs") or mn.startswith("fneg") or mn.startswith("fcmp") or mn.startswith("fccm"):
+        return 1
+    if mn.startswith("f") or mn.startswith("vf") or mn.endswith("cvtf") or n.startswith("cvt"):
+        return 4
+    for suf in ["sd", "ss", "ps", "pd"]:
+        if n.endswith(suf):
+            for pre in ["add", "sub", "mul", "max", "min", "hadd", "hsub", "round", "dp", "rcp", "rsqrt"]:
+                if n.startswith(pre):
+                    return 4
+    if mn == "sdot" or mn == "udot" or mn.startswith("vpdp") or mn.startswith("vpmadd52"):
+        return 4
+    for pre in ["imul", "mul", "madd", "msub", "mneg", "smul", "umul", "smadd", "umadd", "mla", "mls", "pmul"]:
+        if n.startswith(pre):
+            return 3
+    return 1
+
+
+def jump_target(mn: String, ops: String) -> Int:
+    """The address a direct jump or conditional branch names (the leading hex of its operand, the last operand of cbz and tbz),
+    -1 for a call, a return, an indirect branch or no address."""
+    if mn == "call" or mn == "bl" or mn == "blr" or mn == "br" or mn.startswith("ret"):
+        return -1
+    var o0 = String(ops.strip())
+    var lt = o0.find(" <")
+    var o1 = String(o0[byte=0:lt]) if lt >= 0 else o0
+    var cm = o1.rfind(",")
+    var o = String(String(o1[byte = cm + 1 :]).strip()) if cm >= 0 else o1
+    if not o.startswith("0x") or o.byte_length() < 3:
+        return -1
+    var v = 0
+    for c in String(o[byte=2:]).as_bytes():
+        var d = hex_digit(c)
+        if d < 0:
+            break
+        v = v * 16 + d
+    return v
+
+
+comptime NR = 72  # register ids of reg_id
+comptime MAX_LOOP = 4096  # a loop body above this many rows is not walked: the cost is body x carried registers
+
+
+def mark_loops(mut an: Analysis, f0: Int, rds: List[Int], roff: List[Int], rdest: List[Int], rlat: List[Int], rtgt: List[Int], rcall: List[Bool]):
+    """The rows an.ins[f0:] are one function. A loop is a branch row whose target is at or before its own address; its body is
+    target..branch. A register read before it is written in the body, and written in it, is carried; the chain of a carried register is the
+    longest latency path (lat_of, +4 for a load whose address is on the path) of one walk of the body from its value at entry
+    to its value at the end, a call clearing every latency. The loop is latency-bound when the chain is at least 2 and above a quarter
+    of the body rows; every row whose innermost loop is latency-bound is dep. rds holds the registers a row reads: an id below 128 is
+    read through its operands' memory address, id + 128 is a read of the value itself."""
+    var n = len(an.ins) - f0
+    var bound = List[Bool]()
+    var owner = List[Int](length=n, fill=-1)
+    var olen = List[Int](length=n, fill=1 << 40)
+    var lat = List[Int](length=NR, fill=-1)
+    var wr = List[Bool](length=NR, fill=False)
+    var fr = List[Bool](length=NR, fill=False)
+    for i in range(n):
+        var t = rtgt[i]
+        if t < 0 or t > an.ins[f0 + i].addr:
+            continue
+        var lo = 0
+        var hi = i
+        var j = -1
+        while lo <= hi:
+            var mid = (lo + hi) // 2
+            var a = an.ins[f0 + mid].addr
+            if a == t:
+                j = mid
+                break
+            if a < t:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        if j < 0:
+            continue
+        var rows = i - j + 1
+        var b = False
+        if rows <= MAX_LOOP:
+            for r in range(NR):
+                wr[r] = False
+                fr[r] = False
+            for k in range(j, i + 1):
+                for e in range(roff[k], roff[k + 1]):
+                    var r = rds[e] & 127
+                    fr[r] = fr[r] or not wr[r]
+                if rdest[k] >= 0:
+                    wr[rdest[k]] = True
+            var best = 0
+            for rc in range(NR):
+                if not (fr[rc] and wr[rc]):
+                    continue
+                for r in range(NR):
+                    lat[r] = -1
+                lat[rc] = 0
+                for k in range(j, i + 1):
+                    if rcall[k]:
+                        for r in range(NR):
+                            lat[r] = -1
+                        continue
+                    var m = -1
+                    var via = False
+                    for e in range(roff[k], roff[k + 1]):
+                        var c = lat[rds[e] & 127]
+                        if c >= 0:
+                            m = max(m, c)
+                            via = via or rds[e] < 128
+                    if rdest[k] >= 0:
+                        lat[rdest[k]] = m + rlat[k] + (4 if via and an.ins[f0 + k].load else 0) if m >= 0 else -1
+                best = max(best, lat[rc])
+            b = best >= 2 and best * 4 > rows
+        bound.append(b)
+        var id = len(bound) - 1
+        for k in range(j, i + 1):
+            if rows < olen[k]:
+                olen[k] = rows
+                owner[k] = id
+    for k in range(n):
+        if owner[k] >= 0 and bound[owner[k]]:
+            an.ins[f0 + k].dep = True
+
+
 def load_insns(mut an: Analysis, path: String) raises:
-    var writer = List[String]()  # destination register of each row, "" if none
+    # per function: what mark_loops needs of each row
+    var f0 = 0
+    var rds = List[Int]()
+    var roff = List[Int]()
+    var rdest = List[Int]()
+    var rlat = List[Int]()
+    var rtgt = List[Int]()
+    var rcall = List[Bool]()
     var rd = Lines(path)
     var line = String("")
     while rd.next(line):
         if line.byte_length() == 0:
             continue
         if not line.startswith(" "):  # "0000000000001360 <name>:"
+            roff.append(len(rds))
+            mark_loops(an, f0, rds, roff, rdest, rlat, rtgt, rcall)
+            f0 = len(an.ins)
+            rds.clear()
+            roff.clear()
+            rdest.clear()
+            rlat.clear()
+            rtgt.clear()
+            rcall.clear()
             var lt = line.find("<")
             var name = String(line[byte = lt + 1 : line.byte_length() - 2]) if lt >= 0 else String(line)
             var cut = name.find("(")
@@ -240,7 +443,7 @@ def load_insns(mut an: Analysis, path: String) raises:
         var store = first.find("ptr [") >= 0 and (mn.startswith("mov") or mn.startswith("vmov") or mn.startswith("vpmov") or mn.find("extr") >= 0 or mn.startswith("set") or mn.find("cvtps2ph") >= 0 or mn.find("maskmov") >= 0 or mn.find("compress") >= 0 or mn.find("scatter") >= 0)
         var ld = (mn.startswith("ld") or (ops.find("ptr [") >= 0 and not store)) and not br
         var dest = String("")
-        if not writes_nothing(mn) and not br and first.byte_length() > 0 and first.find("[") < 0:
+        if not writes_nothing(mn) and not br and first.byte_length() > 0 and first.find("ptr [") < 0 and not first.startswith("["):
             var c0 = first.as_bytes()[0]
             var ft = tokens(String(first))  # "v0.4s" and "{v0.4s": the register is the first token
             if c0 != 35 and not (c0 >= 48 and c0 <= 57) and len(ft) > 0:
@@ -251,25 +454,27 @@ def load_insns(mut an: Analysis, path: String) raises:
         var zero = dest.byte_length() > 0 and len(src) > 0 and (mn == "xor" or mn == "sub" or mn.endswith("pxor") or mn.endswith("xorps") or mn.endswith("xorpd"))
         for t in src:  # "xor eax, eax": a zero idiom, renamed away, reads nothing
             zero = zero and t == dest
-        var d = rmw(mn, dest, ops) and not ld and not zero
-        if dest.byte_length() > 0 and not ld and not zero:
+        var did = reg_id(dest) if dest.byte_length() > 0 else -1
+        roff.append(len(rds))
+        if not br and not zero:
             for t in src:
-                d = d or t == dest
-        var n = len(an.ins)
-        if not ld and not br and not zero:
-            for j in range(max(0, n - 3), n):
-                if an.ins[j].func == len(an.fns) - 1 and writer[j].byte_length() > 0:
-                    for t in src:
-                        d = d or t == writer[j]
-        an.ins.append(Insn(hex_val(String(String(line[byte=0:colon]).strip())), len(an.fns) - 1, text, ld, br, d, 0, 0, 0, 0))
-        writer.append(dest)
-    # a row one after a dependent row is the skid victim of its stall
-    var prev = False
-    for i in range(len(an.ins)):
-        var self_dep = an.ins[i].dep
-        if prev and not an.ins[i].load and an.ins[i - 1].func == an.ins[i].func:
-            an.ins[i].dep = True
-        prev = self_dep
+                var id = reg_id(t)
+                if id >= 0:
+                    rds.append(id)
+            if dest.byte_length() == 0 and first.byte_length() > 0:  # cmp, test, a store: the first operand is read
+                for t in tokens(String(first)):
+                    var id = reg_id(t)
+                    if id >= 0:
+                        rds.append(128 + id)
+            if did >= 0 and rmw(mn, dest, ops):
+                rds.append(128 + did)
+        rdest.append(did if not br else -1)
+        rlat.append(lat_of(mn))
+        rtgt.append(jump_target(mn, ops) if br else -1)
+        rcall.append(mn == "call" or mn == "bl" or mn == "blr")
+        an.ins.append(Insn(hex_val(String(String(line[byte=0:colon]).strip())), len(an.fns) - 1, text, ld, br, False, 0, 0, 0, 0))
+    roff.append(len(rds))
+    mark_loops(an, f0, rds, roff, rdest, rlat, rtgt, rcall)
 
 
 def find_row(ins: List[Insn], addr: Int) -> Int:
@@ -409,7 +614,7 @@ def cause_of(an: Analysis, i: Int) -> Int:
         return 0
     if qual(an, r, 3) or (qual(an, r, 2) and near_branch_miss(an, i)):
         return 3
-    if r.dep and not r.load:
+    if r.dep:
         return 2
     return 1 if qual(an, r, 2) else 4
 
@@ -481,23 +686,39 @@ def f1(x: Float64) -> String:
     return String(t // 10) + "." + String(t % 10)
 
 
+def f3(x: Float64) -> String:
+    var t = Int(x * 1000.0 + 0.5)
+    return String(t // 1000) + "." + lpad(String(t % 1000), 3).replace(" ", "0")
+
+
+def runs_of(an: Analysis) -> Int:
+    """Executions the counters of stat.tsv add up (every counter is a total over them); a recording without `runs` is one."""
+    return max(1, an.stat("runs"))
+
+
+def per_run(an: Analysis) -> String:
+    return " per run (" + String(runs_of(an)) + " runs)" if runs_of(an) > 1 else String("")
+
+
 def sol_line(an: Analysis, sel: List[Bool], bytes_: Int, bw: Float64) -> String:
-    """Speed of light: bytes the selected functions move over their share of the run's CPU time, against the measured bw."""
+    """Speed of light: bytes the selected functions move per run, over their share of the stat pass's wall time
+    (elapsed_us, else time_us) divided by the runs, against the measured bw."""
     var all = 0
     var mine = 0
     for i in range(len(an.fns)):
         all += an.raw[i]
         mine += an.raw[i] if sel[i] else 0
-    if an.stat("time_us") <= 0 or all == 0:
+    var wall = an.stat("elapsed_us") if an.stat("elapsed_us") > 0 else an.stat("time_us")
+    if wall <= 0 or all == 0:
         fail("show", "--bytes needs time_us in stat.tsv: record again with this corewait")
-    var secs = Float64(an.stat("time_us")) / 1e6 * Float64(mine) / Float64(all)
+    var secs = Float64(wall) / 1e6 / Float64(runs_of(an)) * Float64(mine) / Float64(all)
     var gbs = Float64(bytes_) / secs / 1e9
-    return "sol: " + String(bytes_) + " bytes in " + String(Int(secs * 1000.0 + 0.5)) + " ms = " + f1(gbs) + " GB/s, " + f1(100.0 * gbs / bw) + "% of the device's " + f1(bw) + " GB/s"
+    return "sol: " + String(bytes_) + " bytes in " + String(Int(secs * 1000.0 + 0.5)) + " ms = " + f1(gbs) + " GB/s, " + f1(100.0 * gbs / bw) + "% of the device's " + f1(bw) + " GB/s" + per_run(an)
 
 
 def energy_line(an: Analysis, hashes: Int) -> String:
-    """Package energy (RAPL) over the sampled run: J, average W, and J per hash with --hashes N. Whole package:
-    every process on the CPU in that window counts, so a busy box inflates it."""
+    """Package energy (RAPL) over the sampled run: J, average W, and mJ per hash with --hashes N (the J over the runs and the
+    hashes). Whole package: every process on the CPU in that window counts, so a busy box inflates it."""
     var uj = an.stat("energy_uj")
     var us = an.stat("wall_us")
     if uj < 0 or us <= 0:
@@ -505,7 +726,7 @@ def energy_line(an: Analysis, hashes: Int) -> String:
     var j = Float64(uj) / 1e6
     var line = "energy: " + f1(j) + " J package in " + f1(Float64(us) / 1e6) + " s = " + f1(j / (Float64(us) / 1e6)) + " W avg"
     if hashes > 0:
-        line += ", " + String(j / Float64(hashes) * 1000.0) + " mJ/hash (" + String(hashes) + " hashes)"
+        line += ", " + f3(j / Float64(runs_of(an)) / Float64(hashes) * 1000.0) + " mJ/hash (" + String(hashes) + " hashes)" + per_run(an)
     return line
 
 
@@ -537,15 +758,27 @@ def show(an: Analysis, func: String, top: Int, causes: Bool, bytes_: Int, bw: Fl
     var el = energy_line(an, hashes)
     if el.byte_length() > 0:
         print(el)
+    elif hashes > 0:
+        print("WARN --hashes: no energy in this recording (local perf record with a readable RAPL counter)")
+    var pc = an.stat("p_cycles")
+    if pc > 0 and total // pc < 200:  # a sampled row needs MIN_SAMPLES samples of an event to carry its cause
+        print("WARN " + String(total // pc) + " cycles samples in the selected functions: rows under " + String(MIN_SAMPLES) + " samples carry no cause (record longer, CW_DIV, merge)")
     if causes:
         print(rpad("cause", 8) + lpad("cycles", 14) + lpad("share", 8))
         for c in range(NC):
             print(rpad(cname(c), 8) + lpad(String(by_cause[c]), 14) + lpad(pct(by_cause[c], total), 8))
         print(rpad("total", 8) + lpad(String(total), 14) + "  raw " + String(raw) + (" unmapped " + String(an.unmapped) if an.unmapped > 0 else String("")))
         return
+    var fkeys = List[UInt128]()  # functions hottest first, ties in objdump order, at most top
     for i in range(len(an.fns)):
         if sel[i] and an.raw[i] > 0:
-            print("fn " + lpad(pct(an.raw[i], raw), 6) + "  " + an.fns[i])
+            fkeys.append(rank(an.raw[i], i))
+    sort(fkeys)
+    for q in range(min(top, len(fkeys))):
+        var i = unrank(fkeys[len(fkeys) - 1 - q])
+        print("fn " + lpad(pct(an.raw[i], raw), 6) + "  " + an.fns[i])
+    if len(fkeys) > top:
+        print("fn  ... " + String(len(fkeys) - top) + " more")
     print(lpad("addr", 8) + lpad("cyc%", 7) + lpad("cycles", 13) + lpad("mem", 12) + lpad("fe", 10) + lpad("br", 10) + "  " + rpad("cause", 7) + "instruction")
     for ri in hot(an, sel, top):
         ref r = an.ins[ri]
@@ -617,10 +850,33 @@ def spct(a: Int, b: Int) -> String:
     return ("+" if b >= a else "-") + pct(abs(b - a), a)
 
 
-def fn_rows(an: Analysis, name: String) -> List[Int]:
+def norm_name(n: String) -> String:
+    """A function name as two builds of one source agree on it: `.llvm.<digits>` removed; `.constprop.N`, `.isra.N`, `.part.N`,
+    `.lto_priv.N` and `.cold.N` lose the number (the compiler counts the clones per build)."""
+    var b = n.as_bytes()
+    var out = String("")
+    var i = 0
+    while i < len(b):
+        var hit = False
+        if b[i] == 46:
+            for w in ["llvm", "constprop", "isra", "part", "lto_priv", "cold"]:
+                var e = i + 1 + w.byte_length()
+                if not hit and n.byte_length() > e + 1 and String(n[byte = i + 1 : e]) == w and b[e] == 46 and b[e + 1] >= 48 and b[e + 1] <= 57:
+                    hit = True
+                    out += "" if w == "llvm" else "." + w
+                    i = e + 1
+                    while i < len(b) and b[i] >= 48 and b[i] <= 57:
+                        i += 1
+        if not hit:
+            out += String(chr(Int(b[i])))
+            i += 1
+    return out
+
+
+def fn_rows(an: Analysis, names: List[String], name: String) -> List[Int]:
     var rows = List[Int]()
     for i in range(len(an.ins)):
-        if an.fns[an.ins[i].func] == name:
+        if names[an.ins[i].func] == name:
             rows.append(i)
     return rows^
 
@@ -735,17 +991,23 @@ def diff(a: Analysis, b: Analysis, top: Int) raises:
         ta += r.cyc
     for r in b.ins:
         tb += r.cyc
+    var na = List[String]()  # names with the per-build clone numbers cut: show keeps the raw ones
+    var nb = List[String]()
+    for f in a.fns:
+        na.append(norm_name(f))
+    for f in b.fns:
+        nb.append(norm_name(f))
     for fa in range(len(a.fns)):
         var again = False  # one name, many instantiations (Mojo's are cut at "("): fn_rows already took them all
         for q in range(fa):
-            again = again or a.fns[q] == a.fns[fa]
+            again = again or na[q] == na[fa]
         if again:
             continue
-        var ra = fn_rows(a, a.fns[fa])
+        var ra = fn_rows(a, na, na[fa])
         var rb = List[Int]()
         for fb in range(len(b.fns)):
-            if b.fns[fb] == a.fns[fa]:
-                rb = fn_rows(b, b.fns[fb])
+            if nb[fb] == na[fa]:
+                rb = fn_rows(b, nb, nb[fb])
         var ka = List[String]()
         var kb = List[String]()
         for r in ra:
@@ -765,9 +1027,11 @@ def diff(a: Analysis, b: Analysis, top: Int) raises:
     for fb in range(len(b.fns)):  # functions only B has
         var found = False
         for fa in range(len(a.fns)):
-            found = found or a.fns[fa] == b.fns[fb]
+            found = found or na[fa] == nb[fb]
+        for q in range(fb):  # clones of one function: their rows are taken once
+            found = found or nb[q] == nb[fb]
         if not found:
-            for r in fn_rows(b, b.fns[fb]):
+            for r in fn_rows(b, nb, nb[fb]):
                 d_row += [-1, r, b.ins[r].cyc]
     var keys = List[UInt128]()
     for e in range(len(d_row) // 3):
@@ -855,10 +1119,26 @@ struct Opts(Movable):
     var gui: Bool
 
 
+def num_arg(v: String, real: Bool) -> Bool:
+    """A non-negative integer (a decimal number with `real`): digits, at most one dot."""
+    var dots = 0
+    var digits = 0
+    for c in v.as_bytes():
+        if c == 46 and real and dots == 0:
+            dots += 1
+        elif c >= 48 and c <= 57:
+            digits += 1
+        else:
+            return False
+    return digits > 0
+
+
 def parse() raises -> Opts:
     """The command line of corewait, and of corewait-gui, which takes the same one."""
     var args = argv()
     var o = Opts(String(args[1]) if len(args) > 1 else String(""), List[String](), 20, 4, False, 0, 0.0, 0, String(""), False)
+    var seen_bytes = False
+    var seen_bw = False
     var i = 2
     while i < len(args):
         var a = String(args[i])
@@ -867,6 +1147,8 @@ def parse() raises -> Opts:
                 fail("usage", a + " needs a value")
             var v = String(args[i + 1])
             i += 1
+            if a != "--fn" and not num_arg(v, a == "--bw"):
+                fail("usage", a + " needs " + ("a number" if a == "--bw" else "an integer"))
             if a == "--top":
                 o.top = Int(v)
             elif a == "--k":
@@ -875,17 +1157,23 @@ def parse() raises -> Opts:
                 o.func = v
             elif a == "--bytes":
                 o.bytes_ = Int(v)
+                seen_bytes = True
             elif a == "--bw":
                 o.bw = Float64(v)
+                seen_bw = True
             else:
                 o.hashes = Int(v)
         elif a == "--causes":
             o.causes = True
         elif a == "--gui":
             o.gui = True
+        elif a.startswith("--"):
+            fail("usage", "unknown option " + a)
         else:
             o.pos.append(a)
         i += 1
+    if seen_bytes != seen_bw:
+        fail("usage", "--bytes and --bw go together")
     return o^
 
 

@@ -7,6 +7,7 @@ grepq() { local r=0; grep "$@" || r=$?; cat >/dev/null; return $r; }  # grep -q 
 GW=""; command -v gpu-wait > /dev/null && GW="gpu-wait run --shared --vram 1 --timeout 600 --mem 8 -- env -u HSA_OVERRIDE_GFX_VERSION"
 cd "$(dirname "$0")"
 fail() { echo "FAIL $1: $2"; exit 1; }
+hook() { for c in checks/*.sh; do [ -e "$c" ] || continue; bash "$c" || fail checks "$c"; done; }  # checks/*.sh: one script per package, each prints ok/skip lines and exits 1 on FAIL
 mkdir -p build .work
 mb() {  # mojo build opens the GPU even for CPU code; extra args go to mojo (the gui's -I)
     $GW mojo build -I src "${@:3}" "$1" -o "$2" > "$2.log" 2>&1 \
@@ -74,7 +75,7 @@ fi
 # 3. the analyzer on the committed fixtures prints the frozen tables byte for byte (FREEZE=1 rewrites fixtures/golden), the
 #    cause cycles sum to the raw total, and each probe's top cause is the intended one
 mkdir -p fixtures/golden
-declare -A top=([chase]=mem [stream]=mem [fmachain]=dep [branchy]=branch)
+declare -A top=([chase]=mem [stream]=mem [fmachain]=dep [branchy]=branch [busy]=busy)
 for d in fixtures/*-*/; do
     d=${d%/}; n=$(basename "$d"); [ "$n" = golden ] && continue
     ./corewait show "$d" --top 12 > ".work/$n.txt"; ./corewait show "$d" --causes --fn "${n#*-}_k" > ".work/$n-causes.txt"
@@ -243,12 +244,58 @@ echo "ok 13 roles: zero idiom and cmn are no dependence, a store to memory takes
 ./corewait diff fixtures/rename/a fixtures/rename/b > .work/rename.txt
 head -1 .work/rename.txt | grepq -q "rows changed 0$" || fail diff "renamed registers diff as changed rows: $(head -1 .work/rename.txt)"
 echo "ok 14 diff: a build with other registers aligns row for row"
+# 14b. strict command line: a non-numeric value, an unknown --flag and half of a --bytes/--bw pair exit 1 with FAIL usage
+for o in top k bytes hashes; do bad usage "--$o needs an integer" ./corewait show fixtures/desktop-chase --$o abc; done
+bad usage "--bw needs a number" ./corewait show fixtures/desktop-stream --bytes 100 --bw x
+bad usage "unknown option --tpo" ./corewait show fixtures/desktop-chase --tpo 2
+bad usage "--bytes and --bw go together" ./corewait show fixtures/desktop-stream --bytes 100
+bad usage "--bytes and --bw go together" ./corewait show fixtures/desktop-stream --bw 50
+echo "ok 14b strict command line: bad number, unknown option, --bytes without --bw (and back) exit 1 with FAIL usage"
+# 14c. fn table: hottest first (it was objdump order), capped at --top with a "fn  ... N more" line
+./corewait show fixtures/desktop-branchy --top 12 | grep '^fn ' | grep -v ' more$' | gawk '{print $2+0}' | sort -c -rn || fail fn "the fn table is not sorted hottest first"
+./corewait show fixtures/desktop-branchy --top 1 > .work/fn-cap.txt
+[ "$(grep -c '^fn ' .work/fn-cap.txt)" = 2 ] && grep -qx 'fn  \.\.\. 2 more' .work/fn-cap.txt || fail fn "--top 1 did not cut the fn table to one line and a more line: $(grep '^fn ' .work/fn-cap.txt)"
+echo "ok 14c fn table: sorted hottest first, cut at --top with a more line"
+# 14d. sol and energy per run: the wall time of the stat pass (elapsed_us, else time_us) over `runs`; mJ/hash with 3 decimals over `runs`
+./corewait show fixtures/sol/wall --bytes 1000000000 --bw 50 | grepq -qx "sol: 1000000000 bytes in 500 ms = 2.0 GB/s, 4.0% of the device's 50.0 GB/s" \
+    || fail sol "elapsed_us is not the sol time: $(./corewait show fixtures/sol/wall --bytes 1000000000 --bw 50 | grep '^sol:')"
+./corewait show fixtures/sol/merged --bytes 1000000000 --bw 50 | grep '^sol:' | grepq -q 'in 500 ms = 2.0 GB/s.* per run (2 runs)$' \
+    || fail sol "a 2-run recording is not divided per run: $(./corewait show fixtures/sol/merged --bytes 1000000000 --bw 50 | grep '^sol:')"
+./corewait show fixtures/energy --hashes 1000 | grepq -q ', 1\.235 mJ/hash (1000 hashes)$' \
+    || fail energy "mJ/hash is not 3 decimals: $(./corewait show fixtures/energy --hashes 1000 | grep '^energy:')"
+echo "ok 14d sol uses elapsed_us and runs, mJ/hash has 3 decimals"
+# 14e. diff keys functions on a normalized name: the clone numbers a build counts (.llvm.N removed; .constprop.N .isra.N .part.N
+#      .lto_priv.N .cold.N lose N) do not make every row gone plus new; show keeps the raw names
+./corewait diff fixtures/clones/a fixtures/clones/b > .work/diff-clones.txt
+head -1 .work/diff-clones.txt | grepq -q 'rows changed 0$' || fail diff "clone suffixes diff as changed rows: $(head -1 .work/diff-clones.txt)"
+./corewait show fixtures/clones/b --fn scan --top 1 | grepq -q 'scan\.llvm\.99' || fail diff "show lost the raw function name"
+echo "ok 14e diff: clone suffixes do not change a function's name, show keeps the raw name"
+# 14f. WARN lines: too few cycles samples for a cause (the rows carry none); --hashes on a recording without energy
+[ "$(./corewait show fixtures/lcd/few --top 3 | grep -c '^WARN .*cycles samples')" = 1 ] || fail warn "1 cycles sample did not warn: $(./corewait show fixtures/lcd/few --top 3 | grep -c '^WARN .*cycles samples') WARN lines"
+[ "$(./corewait show fixtures/desktop-chase --hashes 5 | grep -c '^WARN --hashes')" = 1 ] || fail warn "--hashes on a recording without energy did not warn"
+[ "$(./corewait show fixtures/energy --hashes 1000 | grep -c '^WARN --hashes')" = 0 ] || fail warn "--hashes warned on a recording with energy"
+echo "ok 14f WARN: a noise floor with no cause, --hashes without energy (no golden table gained a WARN: step 3)"
+# 14g. forms that read their destination are a dependence: x86 vpdp* vpmadd52* vpternlog*, AArch64 fmla fmls mla mls sdot udot saba
+#      uaba bsl bit bif movk ins (each fixture function is a pair of one form in a loop, both rows sampled)
+./corewait show fixtures/idiom/vnni --top 20 > .work/idiom-vnni.txt
+[ "$(grep -c ' dep ' .work/idiom-vnni.txt)" = 6 ] || fail idiom "vpdp/vpmadd52/vpternlog rows not dep: $(grep -c ' dep ' .work/idiom-vnni.txt) of 6"
+./corewait show fixtures/idiom/a64rmw --top 30 > .work/idiom-a64.txt
+[ "$(grep -c ' dep ' .work/idiom-a64.txt)" = 26 ] || fail idiom "AArch64 accumulate forms not dep: $(grep -c ' dep ' .work/idiom-a64.txt) of 26 rows"
+./corewait show fixtures/lcd/neon --causes | gawk '$1 ~ /^(mem|fe|dep|branch|busy)$/ && $2+0>best {best=$2+0; got=$1} END{exit got!="dep"}' || fail idiom "a fmla v0 chain in a loop is not dep"
+echo "ok 14g read-destination forms: vpdp*, vpmadd52*, vpternlog*, AArch64 fmla ... ins are dep"
+# 14h. the cause rule: dep = a row of a loop whose loop-carried chain is latency-bound (a chain of at least 2 above a quarter of the
+#      body rows); a popcnt loop at ipc 4.57 is busy, a scalar FP sum at ipc 0.46 is dep; a call clears the chain
+./corewait show fixtures/lcd/busy --fn busy_k --causes | gawk '$1=="busy"{b=$2+0} $1=="dep"{d=$2+0} END{exit !(b>4*d)}' || fail rule "popcnt loop (ipc 4.57) is not busy"
+./corewait show fixtures/lcd/fpsum --fn fpsum_k --causes | gawk '$1=="busy"{b=$2+0} $1=="dep"{d=$2+0} END{exit !(d>4*b)}' || fail rule "scalar FP sum (ipc 0.46) is not dep"
+./corewait show fixtures/lcd/call --causes | gawk '$1=="busy"{b=$2+0} $1=="dep"{d=$2+0} END{exit !(b>4*d)}' || fail rule "a chain through a call is dep: the call clears the latencies"
+echo "ok 14h cause rule: popcnt (ipc 4.57) busy, scalar FP sum (ipc 0.46) dep, a chain through a call busy"
 # 15. bw cleans up when interrupted: no stream waiter may outlive it (a leftover holds the binary, next upload fails)
 # needs the desktop probe (clang), like the record step: CW_NO_RECORD skips it
-if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; echo "ALL OK"; exit 0; fi
+if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; hook; echo "ALL OK"; exit 0; fi
 [ -x build/cwprobe-desktop ] || ./corewait build desktop > /dev/null
 ./corewait bw desktop > /dev/null 2>&1 & bwpid=$!   # TERM to corewait alone, not its group: waiters live on as on a remote
 sleep 4; kill -TERM $bwpid; wait $bwpid || true; sleep 0.5; left=$(pgrep -f '[c]wprobe-desktop stream' || true)
 [ -z "$left" ] || { kill $left; fail bw "interrupt left stream waiters: $left"; }
 echo "ok 15 bw: an interrupt leaves no stream waiters"
+hook
 echo "ALL OK"

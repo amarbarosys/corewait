@@ -18,13 +18,13 @@ with a cause on every row. Devices and counters: `docs/DEVICES.md`.
 | Record a Fire TV Stick | `corewait record firestick OUT -- ./bin` | Fire TV Stick 4K 2nd gen, 32-bit ARM (Cortex-A55), adb |
 | Cross-build the probe for a device | `corewait build flip` | host to the device ISA, no Mojo runtime on the device |
 | Profile a Python or server process | `corewait record desktop OUT --dso auto -- python job.py` | x86-64 Linux; `--pid PID` samples a running process |
-| Read the cause of every row | `corewait show OUT` | any recording |
-| Cause table only | `corewait show OUT --causes` | any recording |
+| Read the cause of every row | `corewait show OUT` | any recording; `dep` is a latency-bound loop chain, a `WARN` line names a too small sample |
+| Cause table only | `corewait show OUT --causes --fn SYMBOL` | any recording; the cause shares of one function |
 | Show the window | `corewait show OUT --gui` | Linux desktop, needs mojo-imkit next to this repo |
-| Package energy per hash | `corewait show OUT --hashes N` | local x86-64 Linux `perf` record, RAPL powercap |
-| Speed of light vs memory bandwidth | `corewait bw desktop` | all devices; then `show OUT --bytes B --bw GBPS` |
-| Compare two recordings | `corewait diff OUT_A OUT_B` | any two recordings of one binary |
-| Budget gate for CI | `corewait budget OUT FILE` | any recording; exit 1 on a breach |
+| Package energy per hash | `corewait show OUT --hashes N` | local x86-64 Linux `perf` record, RAPL powercap; mJ/hash with 3 decimals, per run; a `WARN` line when the recording has no energy |
+| Speed of light vs memory bandwidth | `corewait bw desktop` | all devices; then `show OUT --bytes B --bw GBPS` (bytes per run over the wall time of the stat pass; both flags or neither) |
+| Compare two recordings | `corewait diff OUT_A OUT_B` | any two recordings of one binary; clone suffixes (`.constprop.N`, `.llvm.N`) do not split a function |
+| Budget gate for CI | `corewait budget OUT FILE` | any recording; exit 1 on a breach; `dep` shares changed with the cause rule, re-measure old budgets |
 | Add repeated recordings of one binary | `corewait merge OUT DIR...` | any recordings; `CW_DIV=20` for a 40 ms kernel |
 | Samples inside a dumped JIT buffer | `corewait jit OUT DUMP.txt` | x86-64 Linux, `RANDOMX_JITDUMP` style dump |
 
@@ -70,10 +70,17 @@ spins while idle and tops it with no real work (one spin loop of `blas_thread_se
 How a row gets its cause (`src/corewait.mojo`, header): a sample lands a few instructions after what stalled, so the
 cycles and memory (branch-miss) events of a row go to the nearest preceding load (branch), up to K rows back (`--k 0`
 turns that off). Then, first match: `mem`, `branch`, `dep`, `fe`, `busy`. An event counts for a row only with 10 samples
-of it and at least half as large a share of the event as of the cycles. `dep` is a non-load row that reads its own destination: a source
-named like the destination (`fmla v0.4s, v0.4s, v3.4s`), or an x86 two-operand form (`add rax, rcx`, `inc rax`, `vfmadd231`); a zero idiom
-(`xor eax, eax`) is not. The `run:` line comes from the whole-run
-`stat.tsv`, not from the samples.
+of it and at least half as large a share of the event as of the cycles. `dep` is a row of a loop whose loop-carried chain is
+latency-bound. A loop is a branch row whose target is at or before its own address in the same function; its body is target to
+branch. A register read before it is written in the body, and written in it, is carried; the body is walked once per carried
+register with fixed latency classes (int ALU, mov, lea, shift, logic 1; multiply 3; FP and FMA 4; a load on the chain +4;
+divide and square root 15; a call clears the chain). The loop is latency-bound when the longest chain is at least 2 and above a
+quarter of the body rows, and then every row whose innermost loop it is reads `dep` (unless `mem` or `branch` matched first).
+Measured on the desktop: a popcnt loop at ipc 4.57 is `busy` 100 % (the old rule said `dep` 99.9 %), a scalar FP sum at ipc 0.46
+is `dep` 100 % (it said `busy` 87.7 %). The destination-reading forms count as reads of the chain: x86 two-operand forms,
+`vfmadd`, `vpdp*`, `vpmadd52*`, `vpternlog*`; AArch64 `fmla fmls mla mls sdot udot saba uaba bsl bit bif movk ins`. A zero idiom
+(`xor eax, eax`) reads nothing. The `run:` line comes from the whole-run `stat.tsv`, not from the samples. When the selected cycles
+are fewer than 200 samples a `WARN` line says that rows under 10 samples carry no cause.
 
 An `objdump.txt` is read in 8 MB chunks and an instruction line is cut to 4096 bytes: llvm-objdump prints a branch target's whole
 mangled symbol, so a Mojo kernel's file holds 1.4 MB lines (the kinestride `smooth` recording: 1.1 GB, 14,601 lines). `diff` of two
@@ -92,6 +99,22 @@ job's PATH) and `--mem 8`.
 - [`docs/api.md`](docs/api.md): every subcommand and flag, exit codes, output files, environment variables.
 - [`docs/design.md`](docs/design.md): layout, data flow, memory model, what was rejected.
 - [`docs/DEVICES.md`](docs/DEVICES.md): devices, counters and measured bandwidth.
+
+## Limits
+
+Proven: the rule reads `busy` on a popcnt loop (ipc 4.57) and `dep` on a scalar FP sum (ipc 0.46), both recorded on the Zen 4
+desktop (`fixtures/lcd/busy`, `fixtures/lcd/fpsum`); `fmachain` stays `dep`, `chase` and `stream` `mem`, `branchy` `branch` on all
+five frozen devices; the AArch64 accumulate forms are proven on synthetic fixtures (`fixtures/idiom/a64rmw`, `fixtures/lcd/neon`),
+not yet on a phone recording of a new kernel. What the cause rule cannot see:
+
+- A chain through a call: a call clears every latency, so a loop that waits on a callee reads `busy`.
+- A chain through memory at -O0: a value stored and loaded each iteration is not a register, so it is not carried.
+- A dependence carried by the caller's loop: a kernel body without its own loop (an inlined step called per element) has no chain to walk.
+- Fixed latency classes: one number per class, not per CPU. A `popcnt` or a `pmulld` is 1 and 3 here, not 3 and 10, and the 15 cycles of a
+  divide hold for no particular core. Flags (an `adc` chain) and a second destination (`ldp`, a post-index writeback) are not tracked.
+- A loop over 4096 rows is not walked, and an indirect jump ends no loop.
+- `fe` without a ground-truth probe: no committed kernel is front-end bound by construction, so the `fe` rows are a counter reading, not a
+  verified cause.
 
 ## For coding agents
 

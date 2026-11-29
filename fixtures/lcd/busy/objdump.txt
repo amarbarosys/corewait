@@ -1,0 +1,52 @@
+0000000000001140 <busy_k>:
+    1140:      	test	rdi, rdi
+    1143:      	je	0x11f9 <busy_k+0xb9>
+    1149:      	push	rbp
+    114a:      	push	r15
+    114c:      	push	r14
+    114e:      	push	r13
+    1150:      	push	r12
+    1152:      	push	rbx
+    1153:      	movabs	rcx, -0x40a7b892e31b1a47
+    115d:      	movabs	rdx, 0x29a09376266223d6
+    1167:      	movabs	rsi, -0x7b4503d6ccf20747
+    1171:      	xor	eax, eax
+    1173:      	movabs	r8, 0x78dde6e5fd29f054
+    117d:      	movabs	r9, -0x29ee24b8c6c691c
+    1187:      	movabs	r10, 0x534126ec4cc447ac
+    1191:      	movabs	r11, 0x5ba3fae19967f64c
+    119b:      	xor	r15d, r15d
+    119e:      	xor	r12d, r12d
+    11a1:      	xor	ebx, ebx
+    11a3:      	xor	r14d, r14d
+    11a6:      	xor	r13d, r13d
+    11a9:      	nop	dword ptr [rax]
+    11b0:      	popcnt	rbp, r15
+    11b5:      	add	r13, rbp
+    11b8:      	popcnt	rbp, rcx
+    11bd:      	add	r14, rbp
+    11c0:      	popcnt	rbp, rdx
+    11c5:      	add	rax, rbp
+    11c8:      	popcnt	rbp, rsi
+    11cd:      	add	rbx, rbp
+    11d0:      	add	r12, 0x4
+    11d4:      	add	r15, r8
+    11d7:      	add	rcx, r9
+    11da:      	add	rdx, r10
+    11dd:      	add	rsi, r11
+    11e0:      	cmp	r12, rdi
+    11e3:      	jb	0x11b0 <busy_k+0x70>
+    11e5:      	add	r14, r13
+    11e8:      	add	rax, rbx
+    11eb:      	add	rax, r14
+    11ee:      	pop	rbx
+    11ef:      	pop	r12
+    11f1:      	pop	r13
+    11f3:      	pop	r14
+    11f5:      	pop	r15
+    11f7:      	pop	rbp
+    11f8:      	ret
+    11f9:      	xor	eax, eax
+    11fb:      	ret
+    11fc:      	nop	dword ptr [rax]
+

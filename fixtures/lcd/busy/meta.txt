@@ -1,0 +1,6 @@
+device	desktop
+binary	busy
+sha256	edc3e3fed910a32306e14f20593b7336ef58a203450ef8e8427bc4c2e23b2940
+command	busy
+hostbin	busy
+date	2026-11-29T00:31:04+01:00

@@ -43,6 +43,12 @@ exits 0. Running `./corewait` with no command, or with an unknown one, prints
 Steps that appear in `FAIL` lines: `usage device build record input samples show budget lock pin dso pick
 objdump bw jit`.
 
+The analyzer checks its options before it reads a file and exits 1 with one of
+`FAIL usage: --top needs an integer` (the same for `--k`, `--bytes`, `--hashes`),
+`FAIL usage: --bw needs a number`, `FAIL usage: --OPT needs a value`, `FAIL usage: unknown option --OPT`, and
+`FAIL usage: --bytes and --bw go together`.
+A line that starts with `WARN` is not a failure: it comes with exit 0 (see `show`).
+
 ## record
 
 `corewait record DEV OUT [--dso LIB|auto] [--no-stat] [--pid PID] -- [K=V ...] BINARY [ARGS...]`
@@ -78,17 +84,20 @@ device. A failed pick keeps the old `samples.tsv`. Rewrites `samples.tsv`, `objd
 
 `corewait show OUT [BINARY] [--top N] [--causes] [--fn SYMBOL] [--k K] [--bytes B --bw GBPS] [--hashes N] [--gui]`
 
-Prints the `run:` line from `stat.tsv`, the hot functions (`fn` lines), then one row per instruction:
-`addr cyc% cycles mem fe br cause instruction`. `BINARY` rebuilds a missing `objdump.txt`.
+Prints the `run:` line from `stat.tsv`, the hot functions (`fn` lines, hottest first, at most `--top`; a cut ends with
+`fn  ... N more`), then one row per instruction: `addr cyc% cycles mem fe br cause instruction`. `BINARY` rebuilds a missing
+`objdump.txt`. `dep` marks the rows of a loop whose loop-carried chain is latency-bound (`docs/design.md`, Cause rule). A
+`WARN` line follows the run lines when the selected functions hold fewer than 200 cycles samples (`p_cycles` in `stat.tsv`):
+rows under 10 samples carry no cause.
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--top N` | 20 | Number of instruction rows. |
+| `--top N` | 20 | Number of instruction rows and of `fn` lines. |
 | `--causes` | off | Print the cause table (`mem fe dep branch busy`, cycles and share) and no rows. |
 | `--fn SYMBOL` | all | Keep functions whose name contains `SYMBOL`. Fails if none has samples. |
 | `--k K` | 4 | Skid distance in rows. `0` turns the skid rule off. |
-| `--bytes B` `--bw GBPS` | off | Together: add a `sol:` line, achieved GB/s over the device bandwidth from `corewait bw`. Needs `time_us` in `stat.tsv`. |
-| `--hashes N` | off | With a local `perf` recording: add the RAPL package energy line (joules, watts, mJ per hash for `N` hashes). |
+| `--bytes B` `--bw GBPS` | off | Together (one without the other is `FAIL usage`): add a `sol:` line, achieved GB/s over the device bandwidth from `corewait bw`. The time is `elapsed_us` of `stat.tsv` (else `time_us`) over `runs`, times the cycle share of the selected functions; a recording of N > 1 runs prints `per run (N runs)`. |
+| `--hashes N` | off | With a local `perf` recording: add the RAPL package energy line (joules, watts, mJ per hash for `N` hashes, J over `runs` and `N`, 3 decimals). Without energy in the recording: `WARN --hashes: no energy in this recording`. |
 | `--gui` | off | Show the same tables in an imkit window. Runs `build/corewait-gui`, built only when `mojo-libs/libs/imkit` is checked out next to this repo; the CLI never needs it. |
 
 Output files: none (stdout).
@@ -99,7 +108,9 @@ Output files: none (stdout).
 
 Prints `diff: cycles A -> B (percent), rows changed N`, then the rows with the largest cycle change
 (`addr A`, `addr B`, cycles of each, delta, cause in B, text). Rows of functions with the same name are
-aligned by longest common subsequence on the instruction text with register names masked. A row with `-`
+aligned by longest common subsequence on the instruction text with register names masked. Functions are matched on a
+normalized name: `.llvm.<digits>` is removed and `.constprop.N`, `.isra.N`, `.part.N`, `.lto_priv.N`, `.cold.N` lose the number,
+so a rebuild's clone numbers do not make every row gone plus new (`show` keeps the raw names). A row with `-`
 as its address on one side is gone or new. `--top` defaults to 20. `CW_ALIGN_CELLS` (default 40000000)
 sets the table size above which the alignment runs in linear memory. Output files: none.
 
@@ -108,7 +119,8 @@ sets the table size above which the alignment runs in linear memory. Output file
 `corewait budget OUT FILE [--k K]`
 
 `FILE` has one rule per line: `fn cause max-percent`. `fn` is a substring of a function name, `cause` is
-`mem fe dep branch busy`, and a line that starts with `#` is a comment. For each rule the command prints
+`mem fe dep branch busy`, and a line that starts with `#` is a comment. `dep` is a latency-bound loop chain
+(`docs/design.md`): a budget written under the old rule (a recent register read) needs re-measuring. For each rule the command prints
 `ok` or `FAIL budget:` with the measured share. Exit 1 if any rule is breached, or if a rule is bad (wrong
 field count, unknown cause, bad number, no samples in the function, no rules). Output files: none.
 

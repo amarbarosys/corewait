@@ -1,0 +1,46 @@
+0000000000001140 <fpsum_k>:
+    1140:      	test	rdx, rdx
+    1143:      	jle	0x11f1 <fpsum_k+0xb1>
+    1149:      	mov	eax, esi
+    114b:      	and	eax, 0x7
+    114e:      	movabs	rcx, 0x7ffffffffffffff8
+    1158:      	and	rcx, rsi
+    115b:      	xorpd	xmm0, xmm0
+    115f:      	xor	r8d, r8d
+    1162:      	jmp	0x1178 <fpsum_k+0x38>
+    1164:      	nop	word ptr cs:[rax + rax]
+    1170:      	inc	r8
+    1173:      	cmp	r8, rdx
+    1176:      	je	0x11f0 <fpsum_k+0xb0>
+    1178:      	test	rsi, rsi
+    117b:      	jle	0x1170 <fpsum_k+0x30>
+    117d:      	xor	r9d, r9d
+    1180:      	cmp	rsi, 0x8
+    1184:      	jb	0x11d5 <fpsum_k+0x95>
+    1186:      	nop	word ptr cs:[rax + rax]
+    1190:      	addsd	xmm0, qword ptr [rdi + 8*r9]
+    1196:      	addsd	xmm0, qword ptr [rdi + 8*r9 + 0x8]
+    119d:      	addsd	xmm0, qword ptr [rdi + 8*r9 + 0x10]
+    11a4:      	addsd	xmm0, qword ptr [rdi + 8*r9 + 0x18]
+    11ab:      	addsd	xmm0, qword ptr [rdi + 8*r9 + 0x20]
+    11b2:      	addsd	xmm0, qword ptr [rdi + 8*r9 + 0x28]
+    11b9:      	addsd	xmm0, qword ptr [rdi + 8*r9 + 0x30]
+    11c0:      	addsd	xmm0, qword ptr [rdi + 8*r9 + 0x38]
+    11c7:      	add	r9, 0x8
+    11cb:      	cmp	rcx, r9
+    11ce:      	jne	0x1190 <fpsum_k+0x50>
+    11d0:      	test	rax, rax
+    11d3:      	je	0x1170 <fpsum_k+0x30>
+    11d5:      	lea	r9, [rdi + 8*r9]
+    11d9:      	xor	r10d, r10d
+    11dc:      	nop	dword ptr [rax]
+    11e0:      	addsd	xmm0, qword ptr [r9 + 8*r10]
+    11e6:      	inc	r10
+    11e9:      	cmp	rax, r10
+    11ec:      	jne	0x11e0 <fpsum_k+0xa0>
+    11ee:      	jmp	0x1170 <fpsum_k+0x30>
+    11f0:      	ret
+    11f1:      	xorps	xmm0, xmm0
+    11f4:      	ret
+    11f5:      	nop	word ptr cs:[rax + rax]
+

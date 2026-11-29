@@ -4,4 +4,4 @@ fn   2.8%  cwprobe::fill_k
     addr   cyc%       cycles         mem        fe        br  cause  instruction
     8028  97.2%   1433000000  1157000000         0         0  mem    ldr x1, [x0, x1, lsl #3]
     8260   1.8%     26000000     6000000         0         0  busy   and x11, x9, x8
-    8268   1.1%     16000000     2000000         0         0  dep    add x9, x9, x10
+    8268   1.1%     16000000     2000000         0         0  busy   add x9, x9, x10

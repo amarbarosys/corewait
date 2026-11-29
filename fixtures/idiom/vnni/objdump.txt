@@ -1,0 +1,21 @@
+0000000000001000 <v0>:
+    1000:      	vpdpbusd	ymm0, ymm1, ymm2
+    1008:      	vpdpbusd	ymm0, ymm1, ymm2
+    1010:      	dec	rdi
+    1013:      	jne	0x1000 <v0>
+    1015:      	ret
+
+0000000000001040 <v1>:
+    1040:      	vpmadd52luq	ymm0, ymm1, ymm2
+    1048:      	vpmadd52luq	ymm0, ymm1, ymm2
+    1050:      	dec	rdi
+    1053:      	jne	0x1040 <v1>
+    1055:      	ret
+
+0000000000001080 <v2>:
+    1080:      	vpternlogd	zmm3, zmm4, zmm5, 0xff
+    1088:      	vpternlogd	zmm3, zmm4, zmm5, 0xff
+    1090:      	dec	rdi
+    1093:      	jne	0x1080 <v2>
+    1095:      	ret
+

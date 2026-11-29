@@ -1,0 +1,7 @@
+0000000000001000 <call_k>:
+    1000:      	addsd	xmm0, xmm1
+    1004:      	call	0x2000 <ext>
+    1009:      	dec	rdi
+    100c:      	jne	0x1000 <call_k>
+    1012:      	ret
+

@@ -2,5 +2,6 @@
     1000:      	imul	rax, rbx
     1004:      	add	rax, rcx
     1008:      	inc	rax
-    100c:      	nop
-    1010:      	ret
+    100c:      	dec	rdi
+    1010:      	jne	0x1000 <k>
+    1016:      	ret
