@@ -553,6 +553,11 @@ def show(an: Analysis, func: String, top: Int, causes: Bool, bytes_: Int, bw: Fl
     var el = energy_line(an, hashes)
     if el.byte_length() > 0:
         print(el)
+    elif hashes > 0:
+        print("WARN --hashes: no energy in this recording (local perf record with a readable RAPL counter)")
+    var pc = an.stat("p_cycles")
+    if pc > 0 and total // pc < 200:  # a sampled row needs MIN_SAMPLES samples of an event to carry its cause
+        print("WARN " + String(total // pc) + " cycles samples in the selected functions: rows under " + String(MIN_SAMPLES) + " samples carry no cause (record longer, CW_DIV, merge)")
     if causes:
         print(rpad("cause", 8) + lpad("cycles", 14) + lpad("share", 8))
         for c in range(NC):

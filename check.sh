@@ -270,6 +270,11 @@ echo "ok 14d sol uses elapsed_us and runs, mJ/hash has 3 decimals"
 head -1 .work/diff-clones.txt | grepq -q 'rows changed 0$' || fail diff "clone suffixes diff as changed rows: $(head -1 .work/diff-clones.txt)"
 ./corewait show fixtures/clones/b --fn scan --top 1 | grepq -q 'scan\.llvm\.99' || fail diff "show lost the raw function name"
 echo "ok 14e diff: clone suffixes do not change a function's name, show keeps the raw name"
+# 14f. WARN lines: too few cycles samples for a cause (the rows carry none); --hashes on a recording without energy
+[ "$(./corewait show fixtures/lcd/few --top 3 | grep -c '^WARN .*cycles samples')" = 1 ] || fail warn "1 cycles sample did not warn: $(./corewait show fixtures/lcd/few --top 3 | grep -c '^WARN .*cycles samples') WARN lines"
+[ "$(./corewait show fixtures/desktop-chase --hashes 5 | grep -c '^WARN --hashes')" = 1 ] || fail warn "--hashes on a recording without energy did not warn"
+[ "$(./corewait show fixtures/energy --hashes 1000 | grep -c '^WARN --hashes')" = 0 ] || fail warn "--hashes warned on a recording with energy"
+echo "ok 14f WARN: a noise floor with no cause, --hashes without energy (no golden table gained a WARN: step 3)"
 # 15. bw cleans up when interrupted: no stream waiter may outlive it (a leftover holds the binary, next upload fails)
 # needs the desktop probe (clang), like the record step: CW_NO_RECORD skips it
 if [ -n "${CW_NO_RECORD:-}" ]; then echo "skip 15 bw (CW_NO_RECORD: no probe)"; hook; echo "ALL OK"; exit 0; fi
