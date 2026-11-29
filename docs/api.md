@@ -27,10 +27,11 @@ exits 0. Running `./corewait` with no command, or with an unknown one, prints
 ## Requirements
 
 - `pixi` (installs Mojo, see `pixi.toml`), `gawk`, `sha256sum`, `taskset`, `flock`.
-- `llvm-objdump` and `llvm-readelf` (`objdump` is the fallback for some stripped libraries).
+- `llvm-objdump`, `llvm-nm` and `llvm-readelf` (`objdump` is the fallback for some stripped libraries).
 - `perf` for `desktop` and `laptop`; `ssh` and `scp` for `laptop`.
-- `adb` for the phones. Phone binaries need `simpleperf` on the phone and the Android NDK `clang`
-  (the path is set in `build()` at the top of `corewait`).
+- `adb` for the phones. Phone binaries need `simpleperf` on the phone and the Android NDK `clang`.
+  `corewait build` takes the NDK root from `CW_NDK`, else `ANDROID_NDK_HOME`, else the newest directory under
+  `/opt/android-sdk/ndk`, and checks the clang before the Mojo build.
 - If a `gpu-wait` command is on `PATH`, the Mojo builds queue behind it. Without it they run directly.
 
 ## Exit codes (all subcommands)
@@ -50,7 +51,22 @@ objdump bw jit`.
 Runs `BINARY` under the device profiler and writes the recording into `OUT`. `BINARY` is a host ELF with
 symbols; for a phone or the laptop it is copied to the device first. A bare name is looked up on `PATH`.
 `K=V` words before `BINARY` go into the program's environment (the form `-- env K=V BINARY` also works).
-The program runs twice: once sampled, once under `stat` for the whole-run counters.
+The program runs once sampled, then under `stat` for the whole-run counters (one pass per counter group; on
+`perf` devices the wall time is a pass of its own).
+
+A run with under 1000 cycles samples in the target binary is too short to read, so `record` sizes it itself:
+one divisor for every sampling period (the `CW_DIV` path), chosen to stay under about 20 kHz, and when that
+cannot reach 1000 samples the command is repeated R times inside one profiler session (R x the run stays under
+about 10 s). The second recording replaces the first and the stat pass runs the same repeated command, so every
+counter in `stat.tsv` is a total over `runs R`. It prints `auto: CW_DIV=N, R runs (first run: S cycles samples)`.
+An explicit `CW_DIV` or `CW_AUTO=0` turns this off, byte for byte. With `--no-stat` or `--pid` the program never
+runs again: `record` prints `WARN record: S cycles samples, try CW_DIV=N`. A 0.5 s probe has about 2000 samples
+and is not touched. Fire TV Stick: UNVERIFIED (the stick was absent).
+
+`stat.tsv` has `elapsed_us`, the wall time of the program (`perf stat` `duration_time`; on a phone a copy of
+`time_us`), because `time_us` is task-clock summed over threads. A local `perf` record reads package energy from
+RAPL (`CW_RAPL` sets the file); when the file exists but cannot be read, `record` prints
+`note: no energy line: PATH is not readable` on stderr.
 
 | Flag | Meaning |
 |---|---|
@@ -73,6 +89,8 @@ and on `perf` devices `perf.data` and `dsos.tsv` (libraries ranked by cycles). P
 
 Points `OUT` at another library of `OUT/perf.data`, with no new run. Needs a recording made on a `perf`
 device. A failed pick keeps the old `samples.tsv`. Rewrites `samples.tsv`, `objdump.txt` and `meta.txt`.
+`objdump.txt` comes from one ranged disassembler call per run of sampled symbols (found with `llvm-nm`), not
+from the whole file; the blocks are the same as the whole-file pass writes. `CW_OBJDUMP=full` forces the whole-file pass.
 
 ## show
 
@@ -129,14 +147,19 @@ bytes sit in `DUMP.bin` beside it. Each label becomes a function. Needs a `perf`
 
 Adds the samples and counters of repeated recordings of one binary into `OUT`. Use it for a kernel that
 runs under about 0.5 s, with `CW_DIV` set while recording. Writes `samples.tsv`, `stat.tsv`, `meta.txt`
-(with a `merged` count) and `objdump.txt`.
+(with a `merged` count) and `objdump.txt`. Before anything is written it refuses recordings of different
+binaries and of different periods: `FAIL merge: A and B differ in sha256`, or `... in p_ROLE (record both with
+the same CW_DIV=N)`, naming both directories (an auto sized recording has its own divisor: pass an explicit
+`CW_DIV` to every one). `stat.tsv` gets `runs`, the sum of the inputs' `runs` (a recording without the line
+counts 1); `elapsed_us` and every other counter are summed.
 
 ## stat
 
 `corewait stat DEV OUT`
 
 Writes `OUT/stat.tsv` again from `OUT/stat.raw`. An event the CPU did not count is left out, and no share
-is derived from it.
+is derived from it. `elapsed_us` is the wall time (`duration_time`, which takes no `:u`); a device without it
+(a phone) gets a copy of `time_us`.
 
 ## bw
 
@@ -155,7 +178,8 @@ Cross-compiles `probes/cwprobe.mojo` for the device and links it with `probes/kg
 Mojo runtime on the device. Writes `build/cwprobe-DEV` and the logs `build/cwprobe-DEV.log` and
 `build/cwprobe-DEV.link.log`. For `firestick` (32-bit ARM, no Mojo target) it compiles `probes/cwprobe32.c`, the
 C twin of the probe, with the NDK's armv7a clang. The probe runs `chase`, `stream`, `fmachain` or `branchy` (`cwprobe KERNEL
-[--n MB] [--go FILE]`).
+[--n MB] [--go FILE]`). The phone targets resolve the NDK first (`CW_NDK`, `ANDROID_NDK_HOME`, the newest under
+`/opt/android-sdk/ndk`) and stop with `FAIL build: no NDK clang at PATH (set CW_NDK)` before any Mojo build.
 
 ## attached
 
@@ -175,6 +199,10 @@ Exit 0 when the device answers, 3 when it is configured but not reachable (a wif
 | `CW_LOCK_DIR` | phones | Folder of the phone lock files. Default `$HOME/.cache/corewait`. |
 | `CW_DIV` | `record`, `stat` | Divides every sampling period, for short kernels. |
 | `CW_ALIGN_CELLS` | `diff` | Table size at which `diff` switches to linear memory. |
+| `CW_AUTO` | `record` | `0` turns the automatic sizing of a run with under 1000 cycles samples off (an explicit `CW_DIV` does too). |
+| `CW_OBJDUMP` | `record`, `pick`, `merge`, `show` | `full` forces the whole-file disassembly instead of one call per sampled symbol range. |
+| `CW_NDK` | `build` | Android NDK root. Default `ANDROID_NDK_HOME`, else the newest under `/opt/android-sdk/ndk`. |
+| `CW_RAPL` | `record` | Energy counter file of the local energy line. Default `/sys/class/powercap/intel-rapl:0/energy_uj`. |
 
 A device that needs a variable and has none fails at once with `set CW_...`.
 

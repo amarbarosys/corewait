@@ -13,11 +13,13 @@ with a cause on every row. Devices and counters: `docs/DEVICES.md`.
 
 | Capability | Command | Platform |
 |---|---|---|
-| Record a program under the profiler | `corewait record desktop OUT -- ./bin` | x86-64 Linux with `perf` (Zen 4 desktop, Skylake laptop over ssh) |
+| Record a program under the profiler | `corewait record desktop OUT -- ./bin` | x86-64 Linux with `perf` (Zen 4 desktop, Skylake laptop over ssh); `stat.tsv` has the wall time (`elapsed_us`) |
 | Record a phone, no root | `corewait record flip OUT -- ./bin` | Android arm64 over adb with simpleperf: Z Flip4 (Cortex-X2/A710/A510), Xiaomi (Oryon), OnePlus (A76) |
 | Record a Fire TV Stick | `corewait record firestick OUT -- ./bin` | Fire TV Stick 4K 2nd gen, 32-bit ARM (Cortex-A55), adb |
-| Cross-build the probe for a device | `corewait build flip` | host to the device ISA, no Mojo runtime on the device |
-| Profile a Python or server process | `corewait record desktop OUT --dso auto -- python job.py` | x86-64 Linux; `--pid PID` samples a running process |
+| Cross-build the probe for a device | `corewait build flip` | host to the device ISA, no Mojo runtime on the device; the NDK from `CW_NDK`, `ANDROID_NDK_HOME` or the newest under `/opt/android-sdk/ndk`, checked first |
+| Profile a Python or server process | `corewait record desktop OUT --dso auto -- python job.py` | x86-64 Linux; `--pid PID` samples a running process; only the sampled symbols are disassembled |
+| Size a short kernel automatically | `corewait record desktop OUT -- ./short` (prints `auto: CW_DIV=N, R runs`) | perf devices and phones; under 1000 cycles samples; `CW_AUTO=0` or an explicit `CW_DIV` turns it off; Fire TV Stick UNVERIFIED |
+| Add a command as a plug-in | `corewait NAME ARGS` runs `libexec/corewait-NAME` | any; `--help` lists the plug-in's `# corewait NAME` comment lines |
 | Read the cause of every row | `corewait show OUT` | any recording |
 | Cause table only | `corewait show OUT --causes` | any recording |
 | Show the window | `corewait show OUT --gui` | Linux desktop, needs mojo-imkit next to this repo |
@@ -25,7 +27,7 @@ with a cause on every row. Devices and counters: `docs/DEVICES.md`.
 | Speed of light vs memory bandwidth | `corewait bw desktop` | all devices; then `show OUT --bytes B --bw GBPS` |
 | Compare two recordings | `corewait diff OUT_A OUT_B` | any two recordings of one binary |
 | Budget gate for CI | `corewait budget OUT FILE` | any recording; exit 1 on a breach |
-| Add repeated recordings of one binary | `corewait merge OUT DIR...` | any recordings; `CW_DIV=20` for a 40 ms kernel |
+| Add repeated recordings of one binary | `corewait merge OUT DIR...` | any recordings of one binary and one set of periods (else `FAIL merge`); `CW_DIV=20` for a 40 ms kernel; `runs` summed |
 | Samples inside a dumped JIT buffer | `corewait jit OUT DUMP.txt` | x86-64 Linux, `RANDOMX_JITDUMP` style dump |
 
 Detail: [`docs/api.md`](docs/api.md) for every flag, [`docs/DEVICES.md`](docs/DEVICES.md) for devices and counters.
@@ -65,7 +67,8 @@ Devices (`desktop laptop xiaomi flip oneplus firestick`) are one table at the to
 ComfyUI or any Python job: `corewait record desktop OUT --no-stat -- .venv/bin/python job.py`, or `--pid SERVER -- sleep 60` while a
 prompt runs. Under `gpu-wait` pass flags, not env: `gpu-wait run --room cpu -- corewait ...`. Read `dsos.tsv` first. A BLAS or OpenMP pool
 spins while idle and tops it with no real work (one spin loop of `blas_thread_server` held 30 % of a cKDTree run): set
-`OPENBLAS_NUM_THREADS=1` or `OMP_WAIT_POLICY=passive` as K=V, or `pick` the library you care about. libtorch_cpu.so (440 MB) adds 50 s of disassembly.
+`OPENBLAS_NUM_THREADS=1` or `OMP_WAIT_POLICY=passive` as K=V, or `pick` the library you care about. Only the symbols that hold samples are disassembled: a `record --no-stat --dso` of libLLVM.so (172 MB)
+took 3.6 s, and 30.7 s with `CW_OBJDUMP=full`, the whole-file pass (7800X3D, load average 33).
 
 How a row gets its cause (`src/corewait.mojo`, header): a sample lands a few instructions after what stalled, so the
 cycles and memory (branch-miss) events of a row go to the nearest preceding load (branch), up to K rows back (`--k 0`
