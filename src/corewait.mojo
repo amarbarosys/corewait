@@ -441,7 +441,7 @@ def load_insns(mut an: Analysis, path: String) raises:
         var first = operand0(ops).strip()
         var br = is_branch(mn)
         var store = first.find("ptr [") >= 0 and (mn.startswith("mov") or mn.startswith("vmov") or mn.startswith("vpmov") or mn.find("extr") >= 0 or mn.startswith("set") or mn.find("cvtps2ph") >= 0 or mn.find("maskmov") >= 0 or mn.find("compress") >= 0 or mn.find("scatter") >= 0)
-        var ld = (mn.startswith("ld") or (ops.find("ptr [") >= 0 and not store)) and not br
+        var ld = (mn.startswith("ld") or (ops.find("ptr [") >= 0 and not store)) and not br and not mn.startswith("nop")  # `nop dword ptr [rax + rax]` (padding) reads nothing
         var dest = String("")
         if not writes_nothing(mn) and not br and first.byte_length() > 0 and first.find("ptr [") < 0 and not first.startswith("["):
             var c0 = first.as_bytes()[0]

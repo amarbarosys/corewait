@@ -239,6 +239,8 @@ grep -q "^ *101c .* mem *ret" .work/idiom-store.txt || fail idiom "mem skid went
 [ "$(grep -c ' dep ' .work/idiom-neon.txt)" = 2 ] || fail idiom "fmla v0.4s chain not dep: the arrangement suffix hid the register"
 ./corewait show fixtures/idiom/cvt --top 5 > .work/idiom-cvt.txt
 grep -q "^ *1004 .* mem *nop" .work/idiom-cvt.txt || fail idiom "mem skid went to a vcvtps2ph store"
+./corewait show fixtures/idiom/nop --top 5 > .work/idiom-nop.txt
+grep -q "^ *1009 .* mem *cmp" .work/idiom-nop.txt || fail idiom "mem skid went to a padding nop with a memory operand: $(grep ' mem ' .work/idiom-nop.txt)"
 echo "ok 13 roles: zero idiom and cmn are no dependence, a store to memory takes no load skid"
 # 14. diff aligns on the instruction shape: b is a with rcx -> r11 and edx -> r9d in every row, the same cycles
 ./corewait diff fixtures/rename/a fixtures/rename/b > .work/rename.txt

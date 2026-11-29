@@ -1,0 +1,6 @@
+0000000000001000 <k>:
+    1000:      	nop	dword ptr [rax + rax]
+    1005:      	add	rbx, 1
+    1009:      	cmp	rbx, rcx
+    100c:      	jne	0x1005 <k>
+    100e:      	ret
