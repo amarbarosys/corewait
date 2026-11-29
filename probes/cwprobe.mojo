@@ -1,8 +1,9 @@
-# cwprobe chase|stream|fmachain|branchy [--n MB]: four kernels, each runs about 0.5 s and is bound by one cause.
+# cwprobe chase|stream|fmachain|branchy|busy [--n MB]: five kernels, each runs about 0.5 s and is bound by one cause.
 #   chase    dependent pointer walk over MB of memory   -> mem (latency)
 #   stream   sequential read of MB of memory            -> mem (bandwidth), prints GB/s
 #   fmachain one long dependent multiply-add chain      -> dep
 #   branchy  random branches over a MB-sized table      -> branch
+#   busy     four independent integer sums over a 4 KB table (L1) -> busy (no chain above one cycle, ipc well above 2)
 # The kernels are @no_inline so `corewait show --fn chase_k` selects one; --n defaults to 256 (1 for branchy and fmachain).
 from std.ffi import external_call
 from std.time import perf_counter_ns
@@ -63,6 +64,23 @@ def branchy_k(a: Ptr, words: Int, s0: UInt64) -> UInt64:
 
 
 @no_inline
+def busy_k(a: Ptr, steps: Int) -> UInt64:
+    var s0: UInt64 = 0
+    var s1: UInt64 = 0
+    var s2: UInt64 = 0
+    var s3: UInt64 = 0
+    for i in range(steps):  # four sums, each carried by one add; volatile loads and four different ops keep it scalar: no vector instruction a phone may lack (SVE on a cortex-x2 target)
+        var j = (i & 127) << 2
+        var x0 = a.unsafe_load[volatile=True](j)
+        var x1 = a.unsafe_load[volatile=True](j + 1)
+        s0 += x0 ^ (x0 >> 11)
+        s1 += x1 ^ (x1 >> 7)
+        s2 += a.unsafe_load[volatile=True](j + 2) * 5
+        s3 += a.unsafe_load[volatile=True](j + 3) << 3
+    return s0 + s1 + s2 + s3
+
+
+@no_inline
 def fill_k(p: Ptr, words: Int, chase: Bool):
     var x: UInt64 = 88172645463325252
     for i in range(words):
@@ -91,7 +109,7 @@ def arg(i: Int) -> String:  # probes/kgen_shim.c: std.sys.argv() is empty withou
 def main() raises:
     var argc = Int(external_call["cw_argc", Int64]())
     var mode = arg(1) if argc > 1 else String("")
-    var mb = 1 if mode == "branchy" or mode == "fmachain" else 256
+    var mb = 1 if mode == "branchy" or mode == "fmachain" or mode == "busy" else 256
     var go = 0
     for i in range(2, argc - 1):
         if arg(i) == "--n":
@@ -121,8 +139,11 @@ def main() raises:
         elif mode == "branchy":
             acc = branchy_k(p, words, acc)
             steps += words
+        elif mode == "busy":
+            acc += busy_k(p, 1 << 24)
+            steps += 1 << 24
         else:
-            print("usage: cwprobe chase|stream|fmachain|branchy [--n MB] [--go FILE]")
+            print("usage: cwprobe chase|stream|fmachain|branchy|busy [--n MB] [--go FILE]")
             return
         dt = perf_counter_ns() - t0
     report(mode, mb, steps, dt, acc)
